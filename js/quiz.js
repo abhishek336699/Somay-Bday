@@ -19,7 +19,7 @@ window.BirthdayQuiz = (function () {
   const sfx = (name, ...a) => { const m = MUS(); m[name] && m[name](...a); };
   const HI = "'Kohinoor Devanagari', 'Noto Sans Devanagari', 'Mangal', Fredoka, sans-serif";
 
-  /* ── the eight turns: Hindi name, the question exactly as written in quiz.docx, slice colour ── */
+  /* ── the turns: Hindi name, the question exactly as written in quiz.docx, slice colour ── */
   const TURNS = [
     { id: 'mumma', name: 'मम्मी', q: 'Beti  ke college kaa naam aur course ka naam bataiye?', col: '#ff6fae' },
     { id: 'papa', name: 'पापा', q: 'Beti ke college mein kis year se kis year tak padhayi ki hai ? Admission kaunse month aur kaun saal mein huya tha?', col: '#ffc94d' },
@@ -29,15 +29,27 @@ window.BirthdayQuiz = (function () {
     { id: 'mamiji', name: 'मामीजी', q: 'Sweety ko aap pahli baar kab dekhi thi?', col: '#4fb8ff' },
     { id: 'babu', name: 'बाबू', q: 'Dida ke pass kitna credit card hai aur sabka kitna limit hai?', col: '#f78fb3' },
     { id: 'bubu', name: 'बुबू', q: 'Aaj tak sweety didi kitna baar birthday manayi hai ?', col: '#8fd14f' },
+    // the newly invited relatives (placeholder questions until the real ones come in)
+    { id: 'nani', name: 'नानीजी', q: 'Bachpan mein Sweety ki sabse badi shararat kaun si thi?', col: '#e7a35b' },
+    { id: 'bademama', name: 'बड़े मामाजी', q: 'Sweety ka sabse favourite khana kya hai?', col: '#6f8fd8' },
+    { id: 'badimami', name: 'बड़ी मामीजी', q: 'Sweety ka favourite rang kaun sa hai?', col: '#e0679a' },
+    { id: 'mausa', name: 'मौसाजी', q: 'Sweety ne B.Tech kis college se kiya tha?', col: '#49b6a0' },
+    { id: 'mausi', name: 'मौसीजी', q: 'Sweety abhi kis sheher mein rehti hai aur kahaan kaam karti hai?', col: '#c58be0' },
+    { id: 'shibu', name: 'शिबू', q: 'Sweety didi ki sabse favourite movie kaun si hai?', col: '#3fb0c9' },
+    { id: 'noddy', name: 'नॉडी', q: "Sweety didi ne Master's kis university se kiya?", col: '#f08a4b' },
   ];
   const MEMORY = 'अब सौम्या के साथ जुड़ी अपनी कोई प्यारी याद सबके साथ शेयर कीजिए 💭';
   const N = TURNS.length, SEG = 360 / N;
 
   // where the family stands, both sides of the wheel: [x, row (0 back / 1 front), scale]
   const SPOTS = {
-    mumma: [.13, 0, .85], papa: [.27, 0, .85], sejal: [.07, 1, 1], babu: [.21, 1, 1],
-    mamaji: [.73, 0, .85], mamiji: [.87, 0, .85], bhaiya: [.79, 1, 1], bubu: [.93, 1, 1],
+    nani: [.045, 0, .78], mumma: [.12, 0, .78], papa: [.195, 0, .78], bademama: [.27, 0, .78],
+    sejal: [.07, 1, .9], babu: [.15, 1, .9], shibu: [.23, 1, .9],
+    badimami: [.73, 0, .78], mamaji: [.805, 0, .78], mamiji: [.88, 0, .78], mausi: [.955, 0, .78],
+    noddy: [.69, 1, .9], bhaiya: [.77, 1, .9], bubu: [.85, 1, .9], mausa: [.93, 1, .9],
   };
+  // a busier wheel gets smaller faces and names
+  const FACE_R = N > 10 ? .115 : .17, FACE_AT = N > 10 ? .65 : .6, NAME_F = N > 10 ? .06 : .085;
   const SONG = 'Saumya_Ka_Jashn.mp3';
 
   let root, cv, g, bg, wheelCv, ui = {};
@@ -118,7 +130,7 @@ window.BirthdayQuiz = (function () {
       // name along the slice (faces are drawn upright every frame)
       c.save(); c.rotate(mid);
       c.translate(R * .88, 0); c.rotate(Math.PI / 2);
-      c.font = `700 ${Math.round(R * .085)}px ${HI}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = `700 ${Math.round(R * NAME_F)}px ${HI}`; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.lineWidth = Math.max(2, R * .02); c.strokeStyle = 'rgba(80,20,60,.65)'; c.strokeText(tn.name, 0, 0);
       c.fillStyle = '#fff'; c.fillText(tn.name, 0, 0);
       c.restore();
@@ -131,7 +143,7 @@ window.BirthdayQuiz = (function () {
     // gold rim
     discs = {};
     TURNS.forEach(tn => {
-      const r = R * .17, S2 = Math.ceil(r * 2.4), d = document.createElement('canvas');
+      const r = R * FACE_R, S2 = Math.ceil(r * 2.4), d = document.createElement('canvas');
       d.width = Math.round(S2 * DPR); d.height = Math.round(S2 * DPR);
       const dc = d.getContext('2d'); dc.scale(DPR, DPR);
       drawFace(dc, tn.id, S2 / 2, S2 / 2, r);
@@ -174,11 +186,11 @@ window.BirthdayQuiz = (function () {
     g.restore();
     // faces, always upright
     TURNS.forEach((tn, i) => {
-      const a = ((i + .5) * SEG - 90 + angle) * D, x = cx + Math.cos(a) * R * .6, y = cy + Math.sin(a) * R * .6;
+      const a = ((i + .5) * SEG - 90 + angle) * D, x = cx + Math.cos(a) * R * FACE_AT, y = cy + Math.sin(a) * R * FACE_AT;
       const dsc = discs[tn.id];
       if (dsc) { g.globalAlpha = done.has(i) ? .6 : 1; g.drawImage(dsc.cv, x - dsc.S / 2, y - dsc.S / 2, dsc.S, dsc.S); g.globalAlpha = 1; }
       if (done.has(i)) {
-        const tx = x + R * .12, ty = y - R * .12;
+        const tx = x + R * FACE_R * .7, ty = y - R * FACE_R * .7;
         g.fillStyle = '#2bbf6a'; g.beginPath(); g.arc(tx, ty, R * .075, 0, TAU); g.fill();
         g.strokeStyle = '#fff'; g.lineWidth = R * .022; g.lineCap = 'round'; g.lineJoin = 'round';
         g.beginPath(); g.moveTo(tx - R * .035, ty); g.lineTo(tx - R * .01, ty + R * .025); g.lineTo(tx + R * .035, ty - R * .03); g.stroke();

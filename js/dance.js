@@ -30,15 +30,26 @@ window.BirthdayDance = (function () {
     mamiji: { g: 'f', dress: 'saree', main: '#e8c98c', trim: '#9c1c2a', top: '#b8323f', duppata: '#d23c4f', skin: '#c98d63', chin: .55, cx: .52 },
     babu: { g: 'm', main: '#36615a', jacket: null, pants: '#f4efe4', skin: '#c48660', chin: .7, cx: .5, pattern: true },
     bubu: { g: 'k', main: '#3d6e9e', pants: '#2a2a33', skin: '#c98d63', chin: .67, cx: .45 },
+    bademama: { g: 'm', main: '#7f93ad', jacket: null, pants: '#f4efe4', skin: '#b57a52', chin: .64, cx: .5 },
+    badimami: { g: 'f', dress: 'saree', main: '#f3e3d6', trim: '#d9a13a', top: '#f4ece4', duppata: '#f2a7c3', skin: '#c98d63', chin: .6, cx: .5 },
+    mausa: { g: 'm', main: '#f1e7e4', jacket: null, pants: '#3b3f4a', skin: '#a8724c', chin: .62, cx: .5, pattern: true },
+    mausi: { g: 'f', dress: 'saree', main: '#f2b8a8', trim: '#d8a13a', top: '#e98c9a', duppata: '#f6c1b4', skin: '#c48a62', chin: .61, cx: .56 },
+    nani: { g: 'f', dress: 'saree', main: '#d9d4dc', trim: '#b98aa6', top: '#cfc8d6', duppata: '#ebe5ee', skin: '#c08a66', chin: .61, cx: .45 },
+    shibu: { g: 'f', dress: 'lehenga', main: '#2f8f9a', trim: '#e9d9a8', top: '#45a3ad', duppata: '#f5c76a', skin: '#d39b74', chin: .62, cx: .45 },
+    noddy: { g: 'm', main: '#2b2b31', jacket: '#4b4652', pants: '#3a4a66', skin: '#b97b55', chin: .65, cx: .48 },
   };
-  // floor positions: [x (0..1), row (0 front / 1 back)]
+  // floor positions: [x (0..1), row (0 front / 1 middle / 2 back)]
   const SLOTS = {
-    // front row: Sejal, Mumma, Somya, Bubu, Mamiji
-    sejal: [.235, 0], mumma: [.368, 0], somya: [.5, 0], bubu: [.632, 0], mamiji: [.765, 0],
-    // back row: Mamaji, Papa, Babu, Bhaiya
-    mamaji: [.3, 1], papa: [.433, 1], babu: [.567, 1], bhaiya: [.7, 1],
+    // front row: Shibu, Sejal, Mumma, Somya, Bubu, Mamiji, Noddy
+    shibu: [.17, 0], sejal: [.28, 0], mumma: [.39, 0], somya: [.5, 0], bubu: [.61, 0], mamiji: [.72, 0], noddy: [.83, 0],
+    // middle row, in the gaps: Mamaji, Papa, Naniji, Babu, Bhaiya, Mausaji
+    mamaji: [.225, 1], papa: [.335, 1], nani: [.445, 1], babu: [.555, 1], bhaiya: [.665, 1], mausa: [.775, 1],
+    // back row, on risers: Bade Mamaji, Badi Mamiji, Mausiji
+    bademama: [.39, 2], badimami: [.5, 2], mausi: [.61, 2],
   };
-  const ENTER_ORDER = ['mumma', 'papa', 'bhaiya', 'mamaji', 'mamiji', 'bubu', 'babu', 'sejal'];
+  const ROW_SCALE = [1, .86, .74];
+  // the first eight come in as the song names them; the rest follow right after
+  const ENTER_ORDER = ['mumma', 'papa', 'bhaiya', 'mamaji', 'mamiji', 'bubu', 'babu', 'sejal', 'nani', 'bademama', 'badimami', 'mausi', 'mausa', 'shibu', 'noddy'];
 
   let root, cv, g, audio, ui = {};
   let active = false, built = false, onDone = null, raf = 0, last = 0, phase = 'idle', finaleAt = 0;
@@ -58,8 +69,9 @@ window.BirthdayDance = (function () {
       narrow, lyH,
       floorY: H * (narrow ? .44 : .56),
       frontY: H - lyH - H * .015,
-      backY: H - lyH - H * (narrow ? .1 : .135),
-      F: Math.min(H * (narrow ? .3 : .38), W * (narrow ? .42 : .19)),
+      backY: H - lyH - H * (narrow ? .1 : .11),
+      back2Y: H - lyH - H * (narrow ? .195 : .205),
+      F: Math.min(H * (narrow ? .27 : .33), W * (narrow ? .3 : .15)),
       boothW: Math.min(W * (narrow ? .6 : .34), 560),
       boothH: H * (narrow ? .12 : .15),
       spkW: Math.min(W * (narrow ? .13 : .1), 170),
@@ -471,6 +483,16 @@ window.BirthdayDance = (function () {
       g.lineWidth = Math.max(1, F * .006); g.globalAlpha = .5;
       for (let i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(i * hw * .3, waistY + F * .01); g.lineTo(i * lw * .28 + sway, hemY - F * .03); g.stroke(); }
       g.globalAlpha = 1;
+      if (c.dress === 'saree') {
+        // saree: a fan of front pleats tucked at the waist, edged in the border colour
+        const pt = hw * .35, pb = lw * .42;
+        g.fillStyle = 'rgba(0,0,0,.1)';
+        g.beginPath(); g.moveTo(-pt, waistY + F * .02); g.lineTo(pt, waistY + F * .02); g.lineTo(pb + sway, hemY); g.lineTo(-pb + sway, hemY); g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = Math.max(1, F * .005);
+        for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(i * pt * .45, waistY + F * .02); g.lineTo(i * pb * .45 + sway, hemY - F * .01); g.stroke(); }
+        g.strokeStyle = c.trim; g.lineWidth = Math.max(1, F * .01);
+        g.beginPath(); g.moveTo(pt, waistY + F * .02); g.lineTo(pb + sway, hemY - F * .02); g.stroke();
+      }
       if (c.dress === 'lehenga') {
         // little gold buti dots
         g.fillStyle = c.trim;
@@ -549,6 +571,11 @@ window.BirthdayDance = (function () {
       g.quadraticCurveTo(-sw * 1.1 + fl * .6, hipY - F * .06, -sw * .75, shY + F * .02);
       g.closePath(); g.fill();
       g.globalAlpha = 1;
+      if (c.dress === 'saree') {
+        // the pallu hangs long from the shoulder, with a gold border at its end
+        g.strokeStyle = c.trim; g.lineWidth = F * .014;
+        g.beginPath(); g.moveTo(-sw * 1.25 + fl * 1.6, hipY + F * .16); g.lineTo(-sw * 1.0 + fl * 1.5, hipY + F * .17); g.stroke();
+      }
       g.strokeStyle = c.trim; g.lineWidth = F * .008;
       g.beginPath(); g.moveTo(-sw * .45, shY - F * .035); g.quadraticCurveTo(hw * .2, hipY - F * .12, hw * 1.2, hipY - F * .02); g.stroke();
     }
@@ -710,10 +737,10 @@ window.BirthdayDance = (function () {
     const order = dancers.slice().sort((a, c) => a.y - c.y);
     for (const d of order) {
       d.t = now / 1000;
-      const sc = d.row ? .86 : 1;
+      const sc = ROW_SCALE[d.row];
       const Fd = F * sc;
       // where should they be right now?
-      const tx = W * d.slot, ty = d.row ? L.backY : L.frontY;
+      const tx = W * d.slot, ty = [L.frontY, L.backY, L.back2Y][d.row];
       let move = 'idle', amp = .7 + .3 * en;
       if (d.state === 'off') continue;
       if (d.state === 'enter') {

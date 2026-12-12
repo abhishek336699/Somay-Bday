@@ -5,7 +5,7 @@
    ────────────────────────────────────────────────────────────────────────────── */
 window.Audience = (function () {
   const gsap = window.gsap;
-  const ORDER = ['mumma', 'papa', 'bhaiya', 'sejal', 'somya', 'mamaji', 'mamiji', 'babu', 'bubu'];
+  const ORDER = ['nani', 'mausi', 'mausa', 'mumma', 'papa', 'bhaiya', 'sejal', 'somya', 'shibu', 'noddy', 'mamaji', 'mamiji', 'bademama', 'badimami', 'babu', 'bubu'];
   const IDLE = ['wow!', 'aww', 'haha', '♥', '👏', 'yay!', 'so cute!', '😍', 'hehe', 'nice!'];
   let root = null, faces = [], shown = false, gathered = false, timer = 0, h = 0, top = 0;
 
@@ -37,11 +37,17 @@ window.Audience = (function () {
     if (!root) return;
     const W = innerWidth, H = innerHeight;
     h = Math.round(Math.max(64, Math.min(130, H * .15, W * .2)));
-    const faceH = Math.round(Math.min(h * 1.6, (W / Math.max(1, faces.length)) * 2));
+    // a big family stands in two staggered rows, every other face a step higher
+    const two = faces.length > 10;
+    const faceH = Math.round(Math.min(h * (two ? 1.35 : 1.6), (W / Math.max(1, faces.length)) * (two ? 3.2 : 2)));
+    const lift = two ? Math.round(faceH * .28) : 0;
+    root.classList.toggle('is-two', two);
+    root.classList.toggle('is-tight', W / Math.max(1, faces.length) < 70);
     root.style.setProperty('--aud-face', faceH + 'px');
+    root.style.setProperty('--aud-lift', lift + 'px');
     root.style.setProperty('--aud-s', h + 'px');
     // how much of the screen the row really covers (heads peek above the strip)
-    top = Math.max(h, Math.round(faceH * .9));
+    top = Math.max(h, Math.round(faceH * .9) + lift);
     document.documentElement.style.setProperty('--aud-h', (shown ? top : 0) + 'px');
   }
 

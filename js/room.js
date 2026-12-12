@@ -535,7 +535,8 @@ window.BirthdayRoom = (function () {
   /* ───────────── people ───────────── */
   const people = [];
   let somya = null;
-  const ORDER = ['mumma', 'papa', 'bubu', 'sejal', 'mamaji', 'mamiji', 'babu', 'bhaiya'];
+  const ORDER = ['nani', 'mumma', 'papa', 'bubu', 'sejal', 'mamaji', 'mamiji', 'bademama', 'badimami', 'mausi', 'mausa', 'shibu', 'noddy', 'babu', 'bhaiya'];
+  const MANY = (window.PEOPLE || []).length > 11; // a big family stands in three rows
 
   function tagTexture(text, opts = {}) {
     const fs = 46;
@@ -580,7 +581,7 @@ window.BirthdayRoom = (function () {
       map.anisotropy = renderer.capabilities.getMaxAnisotropy();
       map.needsUpdate = true;
       const isSomya = p.id === 'somya';
-      const H = isSomya ? 1.62 : 1.38;
+      const H = isSomya ? 1.62 : MANY ? 1.13 : 1.38; // a big family: 10% smaller, with room between
       const aspect = img.width / img.height;
       const mesh = new THREE.Mesh(
         new THREE.PlaneGeometry(aspect * H, H),
@@ -631,10 +632,12 @@ window.BirthdayRoom = (function () {
     if (somya) somya.slot.set(-TABLE.w / 2 + .85, TABLE.h + somya.H / 2 - .26, backEdge - .3);
     const gs = guests();
     const x0 = -TABLE.w / 2 + 2.05, x1 = TABLE.w / 2 - .5;
+    const rows = MANY ? 3 : 2;
     gs.forEach((p, i) => {
       const x = gs.length > 1 ? x0 + (i / (gs.length - 1)) * (x1 - x0) : 0;
-      const back = i % 2 === 0;
-      p.slot.set(x, TABLE.h + p.H / 2 - .24 + (back ? .38 : 0), backEdge - (back ? 1.0 : .42));
+      const r = rows - 1 - (i % rows); // 0 = front … rows-1 = back
+      const k = r / (rows - 1);
+      p.slot.set(x, TABLE.h + p.H / 2 - .24 + k * .38, backEdge - .42 - k * .58);
       p.ph = x * .9;
     });
     if (somya) somya.ph = somya.slot.x * .9;
@@ -742,6 +745,7 @@ window.BirthdayRoom = (function () {
   let bubbleTimer = 0, partyOn = false;
   function invite(onDone) {
     const gs = guests();
+    const gap = gs.length > 10 ? .42 : .6; // seconds between arrivals
     const dirs = ['left', 'right', 'top'];
     gs.forEach((p, i) => {
       const dir = dirs[i % 3];
@@ -753,12 +757,12 @@ window.BirthdayRoom = (function () {
       p.spin = (dir === 'left' ? -1 : 1) * Math.PI * 2;
       p.p = 0;
       gsap.to(p, {
-        p: 1, duration: 1.8, delay: .25 + i * .6, ease: 'power2.inOut',
+        p: 1, duration: 1.8, delay: .25 + i * gap, ease: 'power2.inOut',
         onStart: () => { p.state = 'coming'; p.group.visible = true; },
         onComplete: () => land(p),
       });
     });
-    const total = .25 + (gs.length - 1) * .6 + 1.8 + .9;
+    const total = .25 + (gs.length - 1) * gap + 1.8 + .9;
     setTimeout(() => {
       partyOn = true;
       // a happy little wave through the whole group

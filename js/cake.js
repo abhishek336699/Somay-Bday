@@ -31,8 +31,30 @@ window.BirthdayCake = (function () {
     mamiji: [.935, .62, 1, 'God bless you ♥'],
     babu: [.23, 1, 1.03, 'happy birthday! 🎂'],
     bubu: [.77, 1, 1, 'more please! 😋'],
+    // behind the table, either side of Somya
+    bademama: [.3, -.45, .78, 'bahut badhai ho! 🎉'],
+    badimami: [.355, -.45, .78, 'so sweet! 🍰'],
+    shibu: [.415, -.45, .78, 'party time! 🥳'],
+    noddy: [.585, -.45, .78, 'ek aur piece! 😋'],
+    mausi: [.645, -.45, .78, 'meri pyaari Somya ♥'],
+    mausa: [.7, -.45, .78, 'wah, mazaa aa gaya! 😋'],
+    // beside Mumma
+    nani: [.1, .12, .9, 'jeeti raho beti ♥'],
   };
-  const SERVE = ['mumma', 'sejal', 'mamaji', 'babu', 'bubu', 'mamiji', 'bhaiya', 'papa'];
+  const SERVE = ['shibu', 'badimami', 'bademama', 'mumma', 'sejal', 'nani', 'mamaji', 'babu', 'bubu', 'mamiji', 'bhaiya', 'papa', 'mausa', 'mausi', 'noddy'];
+  // on big screens everyone gathers either side of the cake, nobody behind or in front of it: [x, depth, scale]
+  const WIDE = {
+    // left: back, middle, front
+    mumma: [.275, 0, .84], nani: [.195, 0, .84], badimami: [.115, 0, .84],
+    sejal: [.235, .45, .92], bademama: [.15, .45, .92], mamaji: [.065, .45, .92],
+    babu: [.2, 1, 1.02], shibu: [.1, 1, 1.02],
+    // right: back, middle, front
+    papa: [.725, 0, .84], mausa: [.805, 0, .84], mausi: [.885, 0, .84],
+    bhaiya: [.765, .45, .92], noddy: [.85, .45, .92], mamiji: [.935, .45, .92],
+    bubu: [.8, 1, 1.02],
+  };
+  const SERVE_WIDE = ['mumma', 'sejal', 'nani', 'badimami', 'bademama', 'mamaji', 'shibu', 'babu', 'bubu', 'noddy', 'mamiji', 'bhaiya', 'mausi', 'mausa', 'papa'];
+  const QUICK = SERVE.length > 9 ? .6 : 1; // a bigger family gets served a little faster
   const CANDLES = 5;
 
   // "Happy birthday to you" (traditional), sung together
@@ -118,8 +140,11 @@ window.BirthdayCake = (function () {
   function place(p) {
     if (p.id === 'somya') { p.home = { x: L.cx, y: L.somyaY }; p.F = L.F; }
     else {
-      const [sx, depth, sc] = SPOTS[p.id];
-      p.home = { x: W * sx, y: lerp(L.backY, L.frontY, depth) };
+      const [sx, depth, sc] = (L.narrow ? SPOTS : WIDE)[p.id];
+      // the row behind the table stands a step further back on phones, where the cake is relatively bigger
+      const back = depth < 0 && L.narrow;
+      const dz = back ? depth * 1.6 : depth, x = back ? .5 + (sx - .5) * 1.35 : sx;
+      p.home = { x: W * x, y: lerp(L.backY, L.frontY, dz) };
       p.F = L.F * sc;
     }
     if (!p.moving) { p.x = p.home.x; p.y = p.home.y; }
@@ -731,7 +756,7 @@ window.BirthdayCake = (function () {
     sparkle(L.cx, L.Ty - L.cakeH * .5, 50);
     sfx('chime', ['C6', 'E6', 'G6']);
     mode(family(), 'wow');
-    ['wow! 😍', 'so pretty!', 'cake!! 🎂', 'yummy 😋'].forEach((t, i) => say(family()[(i * 3 + 1) % 8], t, 2));
+    ['wow! 😍', 'so pretty!', 'cake!! 🎂', 'yummy 😋'].forEach((t, i) => say(family()[(i * 3 + 1) % family().length], t, 2));
     say(somya, 'ohhh! 😍', 2);
     await wait(2);
     mode(family(), 'idle');
@@ -764,7 +789,7 @@ window.BirthdayCake = (function () {
     S.matchLit = false;
     await tw(tgt, { x: L.cx + L.F * .2, y: L.cakeTop - L.F * .05 }, .4);
     somya.hold = null; somya.mode = 'idle';
-    ['ooh ✨', 'aww ♥', 'so pretty 🕯️', 'wow'].forEach((t, i) => say(family()[(i * 2 + 1) % 8], t, 2));
+    ['ooh ✨', 'aww ♥', 'so pretty 🕯️', 'wow'].forEach((t, i) => say(family()[(i * 2 + 1) % family().length], t, 2));
     busy = false; steps[0] = 'done'; steps[1] = 'ready'; setSteps();
     caption('Make a wish, Somya… then blow! 🌬️');
   }
@@ -815,7 +840,7 @@ window.BirthdayCake = (function () {
     say(somya, 'hahaha! 🥳', 2.4);
     await wait(.6);
     mode(fam, 'cheer');
-    ['Happy birthday!! 🎉', 'surprise! 🥳', 'yayyy!', '🎉🎉🎉'].forEach((t, i) => say(fam[(i * 3) % 8], t, 2));
+    ['Happy birthday!! 🎉', 'surprise! 🥳', 'yayyy!', '🎉🎉🎉'].forEach((t, i) => say(fam[(i * 3) % fam.length], t, 2));
     await wait(1.8);
     await sing();
     busy = false; steps[1] = 'done'; steps[2] = 'ready'; setSteps();
@@ -840,7 +865,7 @@ window.BirthdayCake = (function () {
     sfx('applause', 3);
     mode(fam, 'cheer');
     say(somya, 'thank you!! ♥', 2.2);
-    ['👏👏👏', 'woohoo!', 'love you Somya ♥'].forEach((t, i) => say(fam[(i * 3 + 2) % 8], t, 2));
+    ['👏👏👏', 'woohoo!', 'love you Somya ♥'].forEach((t, i) => say(fam[(i * 3 + 2) % fam.length], t, 2));
     await wait(2.4);
     m.setMood && m.setMood(null);
     mode(fam, 'idle');
@@ -868,16 +893,16 @@ window.BirthdayCake = (function () {
     somya.hold = null; somya.mode = 'idle';
     sfx('applause', 2.2);
     mode(family(), 'wow');
-    ['yayyy! 👏', 'woohoo! 🎂', 'cake time!', '👏👏'].forEach((t, i) => say(family()[(i * 2 + 1) % 8], t, 1.8));
+    ['yayyy! 👏', 'woohoo! 🎂', 'cake time!', '👏👏'].forEach((t, i) => say(family()[(i * 2 + 1) % family().length], t, 1.8));
     await wait(1.4);
     // a tray of slices for everyone
-    S.tray = 8; somya.hold = 'tray'; somya.mode = 'tray';
+    S.tray = SERVE.length; somya.hold = 'tray'; somya.mode = 'tray';
     sparkle(somya.x + somya.F * .06, somya.y - somya.F * .5, 24);
     sfx('chime', ['E6', 'G6', 'C7']);
     mode(family(), 'idle');
     caption('A piece of cake for everyone 🍰');
     await wait(.6);
-    for (const id of SERVE) await serve(people.find(p => p.id === id));
+    for (const id of (L.narrow ? SERVE : SERVE_WIDE)) await serve(people.find(p => p.id === id));
     // back behind the cake
     await walkTo(L.cx, L.somyaY);
     somya.flip = 1; somya.hold = null; somya.mode = 'idle';
@@ -889,7 +914,7 @@ window.BirthdayCake = (function () {
     somya.flip = x < somya.x ? -1 : 1;
     somya.mode = 'walk';
     const d = Math.hypot(x - somya.x, y - somya.y);
-    await tw(somya, { x, y }, Math.max(.35, d / (somya.F * 2.1)), t => t);
+    await tw(somya, { x, y }, Math.max(.3, d / (somya.F * 2.1 / QUICK)), t => t);
     somya.mode = 'tray';
   }
   async function serve(p) {
@@ -902,21 +927,21 @@ window.BirthdayCake = (function () {
     if (behind(somya.y) !== behind(sy) && sx > tl && sx < tr) await walkTo(sx < L.cx ? tl : tr, sy);
     await walkTo(sx, sy);
     somya.flip = -dir; // face them
-    await wait(.25);
+    await wait(.25 * QUICK);
     // offer the tray; they reach and take a plate
     const meet = { x: (somya.x + p.x) / 2, y: p.y - p.F * .55 };
     somya.target = meet; somya.mode = 'give';
-    await wait(.35);
+    await wait(.35 * QUICK);
     p.reachTo = RIG().handAt(somya, somya.F, somya.pose, 1);
     p.mode = 'take';
-    await wait(.45);
+    await wait(.45 * QUICK);
     S.tray = Math.max(0, S.tray - 1);
     p.plate = true; p.mode = 'idle';
     sfx('pling');
     say(p, SPOTS[p.id][3], 1.8);
     heart(p.x, p.y - p.F * 1.15);
     somya.mode = 'tray';
-    await wait(.55);
+    await wait(.55 * QUICK);
   }
   async function finale() {
     caption('Happy birthday, Somya! 🎂');

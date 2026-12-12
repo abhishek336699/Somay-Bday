@@ -661,6 +661,11 @@ body.in-journey .room-ui { opacity: 0 !important; visibility: hidden !important;
   color: #5a2470; background: rgba(255, 255, 255, .92); box-shadow: 0 2px 6px rgba(20, 6, 40, .25);
 }
 .aud-face.is-somya .aud-name { color: #fff; background: linear-gradient(135deg, #ff6fae, #ffb347); }
+/* big family: two staggered rows, the back one a step up and behind */
+.audience.is-two .aud-face:nth-child(even) { z-index: 0; margin-bottom: var(--aud-lift, 0px); }
+.audience.is-two .aud-face:nth-child(odd), .audience.is-two .aud-face.is-somya { z-index: 1; }
+.audience.is-two .aud-face.is-somya { margin-bottom: 0; }
+.audience.is-tight .aud-face:not(.is-somya) .aud-name { display: none; }
 .aud-bubble {
   position: absolute; left: 50%; bottom: calc(var(--aud-face, 120px) - 4px); z-index: 2; white-space: nowrap;
   padding: 4px 10px; border-radius: 999px; font: 600 13px/1.2 'Fredoka', system-ui, sans-serif;
@@ -913,6 +918,7 @@ body.in-quiz .sound { z-index: 20; color: #fff; }
 .qz-chip b { font-weight: 600; }
 .qz-chip.is-done { background: rgba(43, 191, 106, .85); }
 .qz-chip.is-done b::after { content: ' ✓'; }
+.qz-chips:has(.qz-chip:nth-child(11)) { display: grid; grid-template-columns: repeat(2, max-content); }
 .qz-shade { position: absolute; inset: 0; z-index: 3; background: rgba(20, 6, 30, .55); opacity: 0; visibility: hidden; }
 .qz-card {
   position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 4;
@@ -951,6 +957,8 @@ body.in-quiz .sound { z-index: 20; color: #fff; }
   .qz-bar { width: calc(100vw - 20px); padding: 8px 8px 10px; }
   .qz-skip { right: 64px; }
   .qz-chips { top: auto; bottom: 126px; left: 50%; translate: -50% 0; flex-direction: row; gap: 4px; }
+  /* too many turns for one row on a phone: the wheel's ticks show progress instead */
+  .qz-chips:has(.qz-chip:nth-child(11)) { display: none; }
   .qz-chip { padding: 2px; }
   .qz-chip b { display: none; }
   .qz-chip.is-done img { box-shadow: 0 0 0 2px #2bbf6a; }
