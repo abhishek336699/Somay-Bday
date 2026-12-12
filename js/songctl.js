@@ -24,5 +24,6 @@ window.SongControls = function ({ onToggle, onRestart, label = 'Somya ka Jashn' 
       el.classList.toggle('is-playing', playing);
       play.setAttribute('aria-label', playing ? 'Pause' : 'Play');
     },
+    label(text) { el.querySelector('.sc-name').textContent = '♪ ' + text; },
   };
 };

@@ -2,7 +2,9 @@
    "Play song": a DJ dance floor. Subwoofers, moving-head beams, a disco ball,
    lasers and an LED floor, all pulsing to "Somya ka Jashn". The family dances
    as cartoon bodies with their own sticker faces; lyrics run along the bottom.
-   Everything is timed from the <audio> clock, so it stays in sync.
+   Two songs play back to back ("Somya ka Jashn", then "Queen of Tribe" five
+   seconds later), boosted 50% louder than normal. Everything is timed from
+   the playing <audio> clock, so it stays in sync.
    ────────────────────────────────────────────────────────────────────────────── */
 window.BirthdayDance = (function () {
   const gsap = window.gsap;
@@ -12,17 +14,27 @@ window.BirthdayDance = (function () {
   const lerp = (a, b, t) => a + (b - a) * t;
   const ease = t => t * t * (3 - 2 * t);
 
-  const SONG = 'Saumya_Ka_Jashn.mp3';
-  const BPM = 93.75, BEAT = 60 / BPM, PHASE = 0.56;
+  // BEAT / PHASE follow whichever song is playing (see TRACKS below)
+  let BEAT = 60 / 93.75, PHASE = 0.56;
   // loudness of the song, one value per second (measured from the mp3)
   const LOUD = [5, 8, 4, 6, 7, 8, 7, 7, 6, 6, 9, 9, 8, 9, 9, 8, 9, 8, 10, 8, 9, 15, 15, 15, 13, 16, 15, 13, 14, 12, 14, 14, 19, 18, 15, 20, 16, 20, 13, 14, 17, 26, 26, 23, 26, 25, 24, 24, 25, 24, 23, 26, 23, 26, 24, 27, 27, 25, 24, 21, 23, 18, 14, 17, 15, 17, 15, 16, 15, 14, 16, 15, 19, 19, 17, 18, 20, 16, 20, 18, 17, 17, 14, 16, 14, 14, 12, 12, 14, 17, 14, 18, 27, 28, 25, 28, 26, 26, 25, 25, 24, 25, 26, 25, 26, 23, 26, 25, 26, 25, 25, 26, 17, 10, 10, 9, 9, 10, 10, 9, 4, 1, 0, 0];
-  const energyAt = t => { const i = clamp(Math.floor(t), 0, LOUD.length - 1), j = clamp(i + 1, 0, LOUD.length - 1), f = t - Math.floor(t); return clamp(lerp(LOUD[i], LOUD[j], f) / 27, 0, 1); };
+  // the second song, measured the same way (90 BPM, first beat at 0.38 s)
+  const LOUD2 = [7, 6, 7, 6, 6, 6, 9, 10, 10, 9, 14, 19, 18, 17, 15, 20, 19, 21, 20, 20, 21, 19, 21, 19, 18, 19, 21, 21, 20, 21, 19, 18, 21, 24, 23, 20, 25, 19, 25, 23, 25, 24, 23, 23, 23, 23, 23, 22, 21, 25, 23, 24, 17, 18, 19, 18, 18, 17, 22, 20, 18, 21, 19, 23, 20, 22, 21, 17, 22, 22, 21, 22, 21, 21, 22, 24, 24, 23, 22, 26, 24, 26, 23, 24, 27, 21, 25, 23, 25, 25, 23, 24, 24, 25, 26, 19, 23, 23, 22, 19, 21, 21, 20, 18, 22, 22, 23, 24, 21, 20, 20, 21, 20, 23, 21, 25, 17, 9, 7, 7, 5, 6, 6, 4, 6, 6, 1, 0, 0, 0];
+  const TRACKS = [
+    { src: 'Saumya_Ka_Jashn.mp3', name: 'Somya ka Jashn', bpm: 93.75, phase: .56, len: 124, loud: LOUD },
+    { src: 'Queen_of_Tribe.mp3', name: 'Queen of Tribe', bpm: 90, phase: .377, len: 129.9, loud: LOUD2 },
+  ];
+  const GAP = 5;            // seconds of breather between the songs
+  const VOLUME_BOOST = 1.5; // the dance floor plays 50% louder than normal
+  let tr = 0;               // which song is playing
+  const energyAt = t => { const A = TRACKS[tr].loud, i = clamp(Math.floor(t), 0, A.length - 1), j = clamp(i + 1, 0, A.length - 1), f = t - Math.floor(t); return clamp(lerp(A[i], A[j], f) / 27, 0, 1); };
 
   /* ─────────── the cast: outfits matched to each sticker ─────────── */
   // chin / cx: where the chin and face centre sit in the sticker image (fractions)
   const CAST = {
     somya: { g: 'f', dress: 'lehenga', main: '#1d1622', trim: '#f3c95f', top: '#1d1622', duppata: '#ff6fae', skin: '#c98d63', chin: .64, cx: .49, star: true },
-    mumma: { g: 'f', dress: 'saree', main: '#c8325a', trim: '#f3c95f', top: '#7a3fb0', duppata: '#ff8a3d', skin: '#c48660', chin: .62, cx: .5 },
+    // salwar kameez: gold kameez, maroon salwar, the patchwork dupatta from her sticker
+    mumma: { g: 'f', dress: 'salwar', main: '#c99b3e', trim: '#8e1f3c', top: '#c99b3e', pants: '#a3243e', duppata: '#f0683a', patches: ['#7a3fb0', '#e2457f', '#f3c95f', '#c8325a'], skin: '#c48660', chin: .62, cx: .5 },
     papa: { g: 'm', main: '#efe3c8', jacket: '#7d7f88', pants: '#f4efe4', skin: '#9c6a48', chin: .62, cx: .48 },
     bhaiya: { g: 'm', main: '#f2f2f2', jacket: '#2b2b30', pants: '#f2f2f2', stole: '#d64545', skin: '#c48660', chin: .62, cx: .5 },
     sejal: { g: 'f', dress: 'lehenga', main: '#4d4d5c', trim: '#d9dbe6', top: '#3a3a46', duppata: '#b9a2e6', skin: '#d39b74', chin: .64, cx: .5 },
@@ -33,7 +45,8 @@ window.BirthdayDance = (function () {
     bademama: { g: 'm', main: '#7f93ad', jacket: null, pants: '#f4efe4', skin: '#b57a52', chin: .64, cx: .5 },
     badimami: { g: 'f', dress: 'saree', main: '#f3e3d6', trim: '#d9a13a', top: '#f4ece4', duppata: '#f2a7c3', skin: '#c98d63', chin: .6, cx: .5 },
     mausa: { g: 'm', main: '#f1e7e4', jacket: null, pants: '#3b3f4a', skin: '#a8724c', chin: .62, cx: .5, pattern: true },
-    mausi: { g: 'f', dress: 'saree', main: '#f2b8a8', trim: '#d8a13a', top: '#e98c9a', duppata: '#f6c1b4', skin: '#c48a62', chin: .61, cx: .56 },
+    // salwar kameez: cream kameez and salwar, the pink-peach dupatta from her sticker
+    mausi: { g: 'f', dress: 'salwar', main: '#f2e3c6', trim: '#d9898f', top: '#f2e3c6', pants: '#efbcc2', duppata: '#ee98a6', patches: ['#f6c08a', '#f7b3bd'], skin: '#c48a62', chin: .61, cx: .56 },
     nani: { g: 'f', dress: 'saree', main: '#d9d4dc', trim: '#b98aa6', top: '#cfc8d6', duppata: '#ebe5ee', skin: '#c08a66', chin: .61, cx: .45 },
     shibu: { g: 'f', dress: 'lehenga', main: '#2f8f9a', trim: '#e9d9a8', top: '#45a3ad', duppata: '#f5c76a', skin: '#d39b74', chin: .62, cx: .45 },
     noddy: { g: 'm', main: '#2b2b31', jacket: '#4b4652', pants: '#3a4a66', skin: '#b97b55', chin: .65, cx: .48 },
@@ -51,7 +64,7 @@ window.BirthdayDance = (function () {
   // the first eight come in as the song names them; the rest follow right after
   const ENTER_ORDER = ['mumma', 'papa', 'bhaiya', 'mamaji', 'mamiji', 'bubu', 'babu', 'sejal', 'nani', 'bademama', 'badimami', 'mausi', 'mausa', 'shibu', 'noddy'];
 
-  let root, cv, g, audio, ui = {};
+  let root, cv, g, audio, audios = [], ui = {};
   let active = false, built = false, onDone = null, raf = 0, last = 0, phase = 'idle', finaleAt = 0;
   let W = 0, H = 0, DPR = 1, L = {};
   const dancers = [];
@@ -274,7 +287,8 @@ window.BirthdayDance = (function () {
       });
     };
     cab(base - h * .55, h * .55, [[.5, .4]]);
-    cab(base - h, h * .43, [[.3, .14], [.7, .22]]);
+    cab(base - h * .98, h * .41, [[.5, .36]]);
+    cab(base - h * 1.32, h * .32, [[.3, .12], [.68, .18]]);
     // air puffs on strong kicks
     if (kick > .5) {
       g.save(); g.globalCompositeOperation = 'lighter';
@@ -282,6 +296,57 @@ window.BirthdayDance = (function () {
       for (let k = 1; k <= 2; k++) { g.beginPath(); g.arc(cx, base - h * .275, w * (.45 + k * .12 * kick), -.6, .6); g.stroke(); g.beginPath(); g.arc(cx, base - h * .275, w * (.45 + k * .12 * kick), Math.PI - .6, Math.PI + .6); g.stroke(); }
       g.restore();
     }
+  }
+
+  /* line-array speakers hanging from the truss on both sides of the LED wall */
+  function drawLineArray(cx, t, beat, en, side) {
+    const kick = Math.max(0, Math.cos((beat % 1) * TAU)) ** 6 * (.4 + .6 * en);
+    const ledW = Math.min(W * .62, 900), room = W / 2 - ledW / 2;
+    const w = Math.min(L.spkW * .9, room * .5), h = w * .3, n = 5;
+    let y = L.trussY + 10;
+    // rigging chains
+    g.strokeStyle = '#4a4a58'; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(cx - w * .35, L.trussY); g.lineTo(cx - w * .35, y); g.moveTo(cx + w * .35, L.trussY); g.lineTo(cx + w * .35, y); g.stroke();
+    for (let i = 0; i < n; i++) {
+      // the column curves into a "J", each box tilted a little more towards the floor
+      const tilt = side * i * i * .012;
+      g.save(); g.translate(cx, y + h / 2); g.rotate(tilt);
+      const gr = g.createLinearGradient(0, -h / 2, 0, h / 2);
+      gr.addColorStop(0, '#26262f'); gr.addColorStop(1, '#121217');
+      g.fillStyle = gr; rr(-w / 2, -h / 2, w, h, 3); g.fill();
+      // grille
+      g.fillStyle = '#0b0b0f'; rr(-w / 2 + 4, -h / 2 + 3, w - 8, h - 6, 2); g.fill();
+      g.strokeStyle = 'rgba(90,90,110,.55)'; g.lineWidth = 1;
+      g.beginPath(); for (let k = 1; k < 9; k++) { const gx = -w / 2 + 4 + (w - 8) * k / 9; g.moveTo(gx, -h / 2 + 4); g.lineTo(gx, h / 2 - 4); } g.stroke();
+      // status LED, blinking on the beat
+      g.fillStyle = kick > .4 ? '#5ff0ff' : '#1f4b55';
+      g.beginPath(); g.arc(w / 2 - 8, h / 2 - 6, 2, 0, TAU); g.fill();
+      g.restore();
+      y += h * 1.02;
+    }
+  }
+
+  /* double subwoofers on the floor either side of the DJ booth */
+  function drawBoothSubs(t, beat, en) {
+    const kick = Math.max(0, Math.cos((beat % 1) * TAU)) ** 6 * (.4 + .6 * en);
+    const h = Math.min(L.boothH * 1.05, L.spkW * 1.05), w = h * 1.05;
+    [-1, 1].forEach(sd => {
+      for (let k = 0; k < 2; k++) {
+        const cx = W / 2 + sd * (L.boothW / 2 + 10 + w * (k + .5) + k * 6), base = L.floorY + 4;
+        const x = cx - w / 2, y = base - h;
+        const gr = g.createLinearGradient(x, y, x + w, y);
+        gr.addColorStop(0, '#15151b'); gr.addColorStop(.5, '#25252e'); gr.addColorStop(1, '#111115');
+        g.fillStyle = gr; rr(x, y, w, h, 5); g.fill();
+        g.strokeStyle = '#3a3a46'; g.lineWidth = 1.5; rr(x + 3, y + 3, w - 6, h - 6, 4); g.stroke();
+        const cy = y + h * .5, r = w * .36 * (1 + kick * .09);
+        const rg = g.createRadialGradient(cx, cy, r * .1, cx, cy, r);
+        rg.addColorStop(0, '#5a5a66'); rg.addColorStop(.25, '#1a1a20'); rg.addColorStop(.85, '#2c2c36'); rg.addColorStop(1, '#0a0a0e');
+        g.fillStyle = rg; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fill();
+        g.strokeStyle = `rgba(95,240,255,${.2 + .6 * kick})`; g.lineWidth = 2;
+        g.beginPath(); g.arc(cx, cy, r + 3, 0, TAU); g.stroke();
+        g.fillStyle = '#6b6b78'; g.beginPath(); g.arc(cx, cy, r * .2, 0, TAU); g.fill();
+      }
+    });
   }
 
   /* LED dance floor in perspective */
@@ -549,6 +614,48 @@ window.BirthdayDance = (function () {
     for (let i = 0; i <= 5; i++) { const x = lerp(xb0, xb1, i / 5), y = lerp(yb + F * .01, yb, i / 5); g.beginPath(); g.moveTo(x, y); g.lineTo(x + fl * .2, y + F * .025); g.stroke(); }
   }
 
+  /* salwar kameez dupatta: draped over both shoulders, ends hanging down the back */
+  function drawDupattaBack(c, F, P, d, hipY, shY, sw) {
+    [-1, 1].forEach(sd => {
+      const fl = Math.sin(d.t * 3 + d.seed + sd) * F * .02 - P.bx * F * .45;
+      const x0 = sd * sw * .9, endY = hipY + F * .24;
+      g.fillStyle = c.duppata;
+      g.beginPath();
+      g.moveTo(x0 - sd * F * .02, shY - F * .03);
+      g.quadraticCurveTo(sd * sw * 1.35 + fl * .5, hipY - F * .1, sd * sw * 1.2 + fl, endY);
+      g.lineTo(sd * sw * 1.2 + sd * F * .07 + fl, endY + F * .01);
+      g.quadraticCurveTo(sd * sw * 1.6 + fl * .5, hipY - F * .1, x0 + sd * F * .04, shY);
+      g.closePath(); g.fill();
+      // border at the end + tassels
+      g.strokeStyle = c.patches[0]; g.lineWidth = F * .014;
+      g.beginPath(); g.moveTo(sd * sw * 1.2 + fl, endY - F * .02); g.lineTo(sd * sw * 1.2 + sd * F * .07 + fl, endY - F * .01); g.stroke();
+      g.strokeStyle = c.trim; g.lineWidth = Math.max(1, F * .005);
+      for (let k = 0; k < 4; k++) { const tx = sd * sw * 1.2 + fl + sd * F * (.01 + k * .018); g.beginPath(); g.moveTo(tx, endY + F * .004); g.lineTo(tx, endY + F * .03); g.stroke(); }
+    });
+  }
+  function drawDupattaFront(c, F, P, d, shY, sw) {
+    const sag = F * (.19 + .01 * Math.sin(d.t * 3 + d.seed)), band = F * .065;
+    g.fillStyle = c.duppata;
+    g.beginPath();
+    g.moveTo(-sw * 1.02, shY - F * .015);
+    g.quadraticCurveTo(0, shY + sag * 1.5, sw * 1.02, shY - F * .015);
+    g.lineTo(sw * .62, shY - F * .04);
+    g.quadraticCurveTo(0, shY + (sag - band) * 1.5, -sw * .62, shY - F * .04);
+    g.closePath(); g.fill();
+    // patchwork / watercolour patches along the drape
+    const n = 7;
+    for (let i = 0; i < n; i++) {
+      const u = (i + .5) / n, x = lerp(-sw * .82, sw * .82, u);
+      const y = shY - F * .03 + (1 - (2 * u - 1) ** 2) * (sag - band * .5) * .75 + band * .35;
+      g.fillStyle = c.patches[i % c.patches.length]; g.globalAlpha = .85;
+      g.beginPath(); g.moveTo(x, y - band * .3); g.lineTo(x + band * .32, y); g.lineTo(x, y + band * .3); g.lineTo(x - band * .32, y); g.closePath(); g.fill();
+    }
+    g.globalAlpha = 1;
+    // border along the lower edge
+    g.strokeStyle = c.trim; g.lineWidth = F * .009;
+    g.beginPath(); g.moveTo(-sw * 1.02, shY - F * .015); g.quadraticCurveTo(0, shY + sag * 1.5, sw * 1.02, shY - F * .015); g.stroke();
+  }
+
   function drawDancer(d, pose, F) {
     const c = d.c;
     const P = pose;
@@ -571,9 +678,11 @@ window.BirthdayDance = (function () {
 
     // a saree's pallu hangs down the back from the left shoulder (behind everything else)
     if (c.g === 'f' && c.dress === 'saree') drawPalluBack(c, F, P, d, hipY, shY, sw);
+    const salwar = c.g === 'f' && c.dress === 'salwar';
+    if (salwar) drawDupattaBack(c, F, P, d, hipY, shY, sw);
 
     // ── legs ──
-    const legCol = c.g === 'f' ? c.skin : c.pants;
+    const legCol = c.g === 'f' && !salwar ? c.skin : c.pants;
     const drawLeg = (side, la, ka, lift) => {
       const hx = side * hw * .6;
       const a1 = (la * D) * side;
@@ -581,14 +690,24 @@ window.BirthdayDance = (function () {
       const kx = hx + Math.sin(a1) * thL, ky = hipY + Math.cos(a1) * thL;
       const a2 = a1 - side * (ka * D) + side * lift * .5;
       const fx = kx + Math.sin(a2) * sh * (1 - .1 * lift), fy = Math.min(-F * .01, ky + Math.cos(a2) * sh) - lift * F * .02;
-      g.strokeStyle = legCol; g.lineWidth = leg; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(hx, hipY); g.lineTo(kx, ky); g.lineTo(fx, fy); g.stroke();
+      g.strokeStyle = legCol; g.lineCap = 'round';
+      if (salwar) {
+        // loose salwar, gathered into a cuff at the ankle
+        const cx2 = lerp(kx, fx, .84), cy2 = lerp(ky, fy, .84);
+        g.lineJoin = 'round';
+        g.lineWidth = leg * 1.75; g.beginPath(); g.moveTo(hx, hipY); g.lineTo(kx, ky); g.stroke();
+        g.lineWidth = leg * 1.5; g.beginPath(); g.moveTo(kx, ky); g.lineTo(cx2, cy2); g.stroke();
+        g.strokeStyle = c.trim; g.lineWidth = leg * .95; g.beginPath(); g.moveTo(cx2, cy2); g.lineTo(fx, fy); g.stroke();
+      } else {
+        g.lineWidth = leg;
+        g.beginPath(); g.moveTo(hx, hipY); g.lineTo(kx, ky); g.lineTo(fx, fy); g.stroke();
+      }
       // jutti / sandals
       g.fillStyle = c.g === 'f' ? '#e9b949' : '#8a5a2c';
       g.beginPath(); g.ellipse(fx + side * F * .025, fy + F * .012, F * .05, F * .022, 0, 0, TAU); g.fill();
       return { fx, fy };
     };
-    if (c.g !== 'f' || c.dress === 'none') {
+    if (c.g !== 'f' || c.dress === 'none' || salwar) {
       drawLeg(-1, P.lL, P.kL, P.liftL); drawLeg(1, P.lR, P.kR, P.liftR);
     } else {
       // feet peeking under the skirt
@@ -601,6 +720,7 @@ window.BirthdayDance = (function () {
 
     const saree = c.g === 'f' && c.dress === 'saree';
     if (saree) drawSareeLower(c, F, P, d, hipY, hw);
+    else if (salwar) { /* the kameez is drawn with the torso below */ }
     // lehenga: a full flared skirt hanging from the waist, swinging with the hips
     else if (c.g === 'f') {
       const waistY = hipY - F * .02, hemY = -F * .03;
@@ -634,22 +754,49 @@ window.BirthdayDance = (function () {
     }
 
     // torso
+    if (salwar) {
+      // kameez: fitted to the waist, then flaring to the knee, slit at the sides
+      const sway = -P.bx * F * .3 + P.flare * F * .03, kHem = hipY + F * .2, wY = hipY - F * .06;
+      g.fillStyle = c.main;
+      g.beginPath();
+      g.moveTo(-sw, shY + F * .01);
+      g.quadraticCurveTo(-sw * 1.05, shY - F * .025, -sw * .4, shY - F * .03);
+      g.lineTo(sw * .4, shY - F * .03);
+      g.quadraticCurveTo(sw * 1.05, shY - F * .025, sw, shY + F * .01);
+      g.lineTo(hw * 1.08, wY);
+      g.quadraticCurveTo(hw * 1.3, hipY + F * .05, hw * 1.6 + sway, kHem);
+      g.lineTo(-hw * 1.6 + sway, kHem);
+      g.quadraticCurveTo(-hw * 1.3, hipY + F * .05, -hw * 1.08, wY);
+      g.closePath(); g.fill();
+      // side slits
+      g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = Math.max(1, F * .007);
+      [-1, 1].forEach(sd => { g.beginPath(); g.moveTo(sd * hw * 1.22, hipY + F * .02); g.lineTo(sd * hw * 1.5 + sway, kHem); g.stroke(); });
+      // hem border, neckline embroidery, little buti
+      g.strokeStyle = c.trim; g.lineWidth = F * .018;
+      g.beginPath(); g.moveTo(-hw * 1.6 + sway, kHem - F * .012); g.lineTo(hw * 1.6 + sway, kHem - F * .012); g.stroke();
+      g.lineWidth = F * .01;
+      g.beginPath(); g.moveTo(-F * .045, shY - F * .03); g.lineTo(0, shY + F * .05); g.lineTo(F * .045, shY - F * .03); g.stroke();
+      g.fillStyle = c.trim;
+      for (let i = 0; i < 10; i++) { const u = ((i * 37) % 100) / 100 - .5, v = ((i * 61) % 100) / 100; g.beginPath(); g.arc(u * hw * 2 * (1 + v * .4) + sway * v, lerp(shY + F * .12, kHem - F * .04, v), F * .006, 0, TAU); g.fill(); }
+    }
     const topCol = c.g === 'f' ? c.top : c.main;
     const hemY2 = c.g === 'f' ? hipY - F * .01 : hipY + F * .13;
     const hemW = c.g === 'f' ? hw * 1.1 : hw + F * .055;
-    g.fillStyle = topCol;
-    g.beginPath();
-    g.moveTo(-sw, shY + F * .01);
-    g.quadraticCurveTo(-sw * 1.05, shY - F * .025, -sw * .4, shY - F * .03);
-    g.lineTo(sw * .4, shY - F * .03);
-    g.quadraticCurveTo(sw * 1.05, shY - F * .025, sw, shY + F * .01);
-    g.lineTo(hemW + (c.g === 'f' ? 0 : P.bx * -F * .1), hemY2);
-    g.lineTo(-hemW + (c.g === 'f' ? 0 : P.bx * -F * .1), hemY2);
-    g.closePath(); g.fill();
+    if (!salwar) { // (the kameez above is the whole top)
+      g.fillStyle = topCol;
+      g.beginPath();
+      g.moveTo(-sw, shY + F * .01);
+      g.quadraticCurveTo(-sw * 1.05, shY - F * .025, -sw * .4, shY - F * .03);
+      g.lineTo(sw * .4, shY - F * .03);
+      g.quadraticCurveTo(sw * 1.05, shY - F * .025, sw, shY + F * .01);
+      g.lineTo(hemW + (c.g === 'f' ? 0 : P.bx * -F * .1), hemY2);
+      g.lineTo(-hemW + (c.g === 'f' ? 0 : P.bx * -F * .1), hemY2);
+      g.closePath(); g.fill();
+    }
     if (c.g === 'f') {
       // waist sliver (a saree blouse is short, so more midriff shows) + necklace
       if (saree) { g.fillStyle = c.skin; g.fillRect(-hw * 1.08, shY + F * .14, hw * 2.16, hipY - F * .03 - (shY + F * .14)); }
-      else { g.fillStyle = c.skin; g.fillRect(-hw * 1.05, hipY - F * .075, hw * 2.1, F * .035); }
+      else if (!salwar) { g.fillStyle = c.skin; g.fillRect(-hw * 1.05, hipY - F * .075, hw * 2.1, F * .035); }
       g.strokeStyle = '#f3c95f'; g.lineWidth = F * .008;
       g.beginPath(); g.arc(0, shY - F * .03, F * .05, .3, Math.PI - .3); g.stroke();
     } else {
@@ -687,6 +834,7 @@ window.BirthdayDance = (function () {
     }
 
     if (saree) drawPalluFront(c, F, P, hipY, shY, sw, hw);
+    else if (salwar) drawDupattaFront(c, F, P, d, shY, sw);
     // lehenga dupatta: across one shoulder and flowing behind
     else if (c.g === 'f') {
       const fl = Math.sin(d.t * 3 + d.seed) * F * .03 - P.bx * F * .5;
@@ -734,6 +882,13 @@ window.BirthdayDance = (function () {
       }
       g.strokeStyle = c.g === 'f' ? c.skin : sleeve; g.lineWidth = arm * .85;
       g.beginPath(); g.moveTo(ex, ey); g.lineTo(hx, hy); g.stroke();
+      if (salwar) { // three-quarter kameez sleeve with an embroidered cuff
+        const qx = lerp(ex, hx, .5), qy = lerp(ey, hy, .5);
+        g.strokeStyle = sleeve; g.lineWidth = arm * .95;
+        g.beginPath(); g.moveTo(ex, ey); g.lineTo(qx, qy); g.stroke();
+        g.strokeStyle = c.trim; g.lineWidth = arm;
+        g.beginPath(); g.moveTo(lerp(ex, hx, .44), lerp(ey, hy, .44)); g.lineTo(qx, qy); g.stroke();
+      }
       if (c.g === 'f') { // bangles
         g.strokeStyle = '#f3c95f'; g.lineWidth = arm * .9;
         const bx = lerp(ex, hx, .78), by2 = lerp(ey, hy, .78);
@@ -840,8 +995,7 @@ window.BirthdayDance = (function () {
   }
 
   /* ─────────── main loop ─────────── */
-  let somyaSays = null, clock = 0, userPaused = false, wall = 0, ctl = null;
-  const SONG_LEN = 124;
+  let somyaSays = null, clock = 0, userPaused = false, wall = 0, ctl = null, gapT = 0;
   function frame(now) {
     if (!active) return;
     raf = requestAnimationFrame(frame);
@@ -849,13 +1003,15 @@ window.BirthdayDance = (function () {
     // the song is the clock; if the browser blocks the audio, keep time ourselves
     wall += dt;
     if (audio && !audio.paused) clock = audio.currentTime;
-    else if (phase === 'play' && !userPaused) { clock += dt; if (clock > SONG_LEN) end(false); }
+    else if (phase === 'play' && !userPaused) { clock += dt; if (clock > TRACKS[tr].len) songEnded(); }
+    else if (phase === 'gap' && !userPaused) { gapT += dt; showGap(); if (gapT >= GAP) startTrack(tr + 1); }
     else if (phase === 'end') clock += dt;
-    ctl && ctl.set(!!audio && !audio.paused);
+    ctl && ctl.set(phase === 'gap' ? !userPaused : !!audio && !audio.paused);
     const t = clock;
-    // while paused the song stands still, but the room keeps gently breathing
-    const b = userPaused ? wall / BEAT : (t - PHASE) / BEAT;
-    const en = userPaused ? .12 : energyAt(t);
+    // while paused (or between songs) the music stands still, but the room keeps gently breathing
+    const rest = userPaused || phase === 'gap';
+    const b = rest ? wall / BEAT : (t - PHASE) / BEAT;
+    const en = userPaused ? .12 : phase === 'gap' ? .25 : energyAt(t);
     const F = L.F;
 
     g.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -865,9 +1021,16 @@ window.BirthdayDance = (function () {
     drawDisco(t, b, en);
     drawFloor(t, b, en);
     drawBooth(t, b, en);
+    drawBoothSubs(t, b, en);
     drawLasers(t, b, en);
     drawSpeaker(L.spkW * .62, L.frontY - F * .1, t, b, en);
     drawSpeaker(W - L.spkW * .62, L.frontY - F * .1, t, b, en);
+    {
+      const ledW = Math.min(W * .62, 900), room = W / 2 - ledW / 2;
+      const la = Math.min(L.spkW * .9, room * .5) / 2 + 14;
+      drawLineArray(W / 2 - ledW / 2 - la, t, b, en, 1);
+      drawLineArray(W / 2 + ledW / 2 + la, t, b, en, -1);
+    }
     drawTruss(t, b, en);
     drawHaze(now / 1000);
 
@@ -890,7 +1053,7 @@ window.BirthdayDance = (function () {
         d.x = tx; d.y = ty;
         if (d.state === 'wave') move = 'wave';
         else if (phase === 'end') move = 'finish';
-        else if (userPaused) move = 'idle';
+        else if (rest) move = 'idle';
         else move = choose(d, b, t, en);
       }
       // blend between moves over half a beat
@@ -906,14 +1069,50 @@ window.BirthdayDance = (function () {
     drawBeams(t, b, en, false);
     drawParts(dt);
     // strobe flash on the big drops
-    const drop = DROPS.find(x => t >= x && t < x + .25);
+    const drop = tr === 0 && phase === 'play' && DROPS.find(x => t >= x && t < x + .25);
     if (drop) { g.fillStyle = `rgba(255,255,255,${.5 * (1 - (t - drop) / .25)})`; g.fillRect(0, 0, W, H); }
     if (somyaSays && t < somyaSays.until) {
       const s = dancers.find(x => x.id === 'somya');
       bubble(s.x, s.y - F * 1.16, somyaSays.text, F);
     }
-    updateLyrics(t);
-    cues(t);
+    if (tr === 0 && phase === 'play') { updateLyrics(t); cues(t); }
+  }
+
+  /* ─────────── the playlist: song 1, five quiet seconds, song 2 ─────────── */
+  function title(sec, line, next) {
+    ui.sec.textContent = sec; ui.sec.style.visibility = sec ? 'visible' : 'hidden';
+    ui.line.innerHTML = line; ui.next.textContent = next || '';
+    gsap.fromTo(ui.line, { y: 14, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .35, ease: 'back.out(2)' });
+  }
+  let gapShown = -1;
+  function showGap() {
+    const n = Math.max(1, Math.ceil(GAP - gapT));
+    if (n === gapShown) return;
+    gapShown = n;
+    title('up next', `<span class="on">♪ ${TRACKS[tr + 1].name} ♪</span>`, `starts in ${n}…`);
+  }
+  function songEnded() {
+    if (phase !== 'play') return;
+    if (tr + 1 >= TRACKS.length) { end(false); return; }
+    phase = 'gap'; gapT = 0; gapShown = -1;
+    somyaSays = { text: 'One more song! 🎶', until: Infinity };
+    showGap();
+  }
+  function startTrack(i) {
+    audio && audio.pause();
+    tr = i; audio = audios[i];
+    BEAT = 60 / TRACKS[i].bpm; PHASE = TRACKS[i].phase;
+    phase = 'play'; clock = 0; somyaSays = null;
+    ctl && ctl.label && ctl.label(TRACKS[i].name);
+    // by the second song everyone is on the floor, whatever happened before
+    if (i > 0) dancers.forEach(d => { if (d.state !== 'dance') d.state = 'dance'; });
+    audio.currentTime = 0;
+    applyMute();
+    const p = audio.play(); p && p.catch(() => {});
+    if (i > 0) {
+      title('now playing', `<span class="on">♪ ${TRACKS[i].name} ♪</span>`, '');
+      burst(90, W * .3, L.floorY); burst(90, W * .7, L.floorY);
+    }
   }
 
   /* timed events: entrances, bubbles, bursts */
@@ -1017,7 +1216,7 @@ window.BirthdayDance = (function () {
     addEventListener('resize', () => { if (active) layout(); });
     // mute along with the site's sound button
     const snd = $('.sound');
-    snd && snd.addEventListener('click', () => setTimeout(() => { if (audio && window.BirthdayMusic) audio.muted = window.BirthdayMusic.muted; }, 0));
+    snd && snd.addEventListener('click', () => setTimeout(applyMute, 0));
 
     const people = window.PEOPLE || [];
     Object.keys(CAST).forEach((id, i) => {
@@ -1030,22 +1229,54 @@ window.BirthdayDance = (function () {
     built = true;
   }
   function preload() {
-    if (audio) return;
-    audio = new Audio(SONG);
-    audio.preload = 'auto';
-    audio.addEventListener('ended', () => end(false));
+    if (audios.length) return;
+    audios = TRACKS.map(T => {
+      const a = new Audio(T.src);
+      a.preload = 'auto';
+      a.addEventListener('ended', () => { if (a === audio) songEnded(); });
+      return a;
+    });
+    audio = audios[0];
+  }
+  /* +50% volume: an <audio> element tops out at 1.0, so the songs go through a
+     gain stage, with a limiter after it so the louder peaks don't crackle */
+  let actx = null, boost = null, wired = false;
+  function louder() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!actx && AC && location.protocol !== 'file:') {
+      try {
+        actx = new AC();
+        boost = actx.createGain(); boost.gain.value = VOLUME_BOOST;
+        const lim = actx.createDynamicsCompressor();
+        lim.threshold.value = -3; lim.knee.value = 4; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .25;
+        boost.connect(lim); lim.connect(actx.destination);
+      } catch (e) { actx = null; }
+    }
+    if (!actx) return;
+    // only reroute the songs once the browser lets the audio graph run;
+    // until then they keep playing at normal volume rather than going silent
+    const wire = () => {
+      if (wired || actx.state !== 'running') return;
+      try { audios.forEach(a => actx.createMediaElementSource(a).connect(boost)); wired = true; applyMute(); } catch (e) { /* keep normal volume */ }
+    };
+    if (actx.state === 'running') wire();
+    else actx.resume().then(wire).catch(() => {});
+  }
+  function applyMute() {
+    const m = !!(window.BirthdayMusic && window.BirthdayMusic.muted);
+    audios.forEach(a => { a.muted = m; });
+    if (boost) boost.gain.value = m ? 0 : VOLUME_BOOST;
   }
 
   /* fresh start: song from 0, stage empty, Somya walks in again */
   function resetShow() {
-    fired = {}; parts.length = 0; somyaSays = null; curLine = -2; phase = 'play'; clock = 0; userPaused = false;
+    fired = {}; parts.length = 0; somyaSays = null; curLine = -2; userPaused = false; gapT = 0;
     dancers.forEach(d => { d.state = 'off'; d.move = 'idle'; d.prev = null; d.blend = 1; });
     ui.end.classList.remove('is-on');
     gsap.set(ui.end, { autoAlpha: 0 });
-    audio.currentTime = 0;
-    audio.muted = !!(window.BirthdayMusic && window.BirthdayMusic.muted);
-    const p = audio.play();
-    p && p.catch(() => {});
+    audios.forEach(a => { a.pause(); });
+    louder();
+    startTrack(0);
   }
   function restart() {
     if (!active) return;
@@ -1055,7 +1286,9 @@ window.BirthdayDance = (function () {
   function togglePlay() {
     if (!active) return;
     if (phase === 'end') { restart(); return; }
+    if (phase === 'gap') { userPaused = !userPaused; return; }
     if (audio.paused) {
+      louder();
       userPaused = false;
       const p = audio.play(); p && p.catch(() => {});
     } else {
@@ -1087,7 +1320,7 @@ window.BirthdayDance = (function () {
     if (!active || phase === 'end') return;
     phase = 'end';
     if (skipped) {
-      audio.pause();
+      audios.forEach(a => a.pause());
       dancers.forEach(d => { if (d.state === 'off' || d.state === 'enter' || d.state === 'wave') { d.state = 'dance'; } });
     }
     somyaSays = null;
@@ -1102,7 +1335,7 @@ window.BirthdayDance = (function () {
     gsap.timeline()
       .to(flash, { autoAlpha: 1, duration: .45, ease: 'power2.in' })
       .add(() => {
-        audio.pause();
+        audios.forEach(a => a.pause());
         active = false;
         cancelAnimationFrame(raf);
         document.body.classList.remove('in-dance');
@@ -1117,7 +1350,9 @@ window.BirthdayDance = (function () {
 
   return {
     play, preload, rig,
-    seek(t) { if (audio) audio.currentTime = t; clock = t; },
+    seek(t, track) { if (track !== undefined && track !== tr) startTrack(track); if (audio) audio.currentTime = t; clock = t; },
+    get track() { return tr; },
+    get boosted() { return wired && !!boost && boost.gain.value; },
     skip() { if (!active) return; if (phase === 'end') finish(); else end(true); },
     get active() { return active; },
     get songPlaying() { return !!audio && !audio.paused; },
