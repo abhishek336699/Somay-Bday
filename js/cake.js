@@ -441,6 +441,8 @@ window.BirthdayCake = (function () {
   const towards = p => (somya.x >= p.x ? 1 : -1);
   const ARM = (side, s, e) => side > 0 ? { sR: s, eR: e } : { sL: s, eL: e };
   const HOLD = { s: 35, e: -95 };
+  // a neutral pose that knows which way someone is turned (so their arm reaches the right way)
+  const facing = p => RIG().full({ flip: Math.abs(p.flipS) < .08 ? (p.flipS < 0 ? -.08 : .08) : p.flipS });
   const THALI = { s: 48, e: -112 }; // the thali carried up at chest height
 
   function groove(b, seed) {
@@ -481,25 +483,26 @@ window.BirthdayCake = (function () {
         if (p.plate) Object.assign(P, ARM(side, 150, -20));
         break;
       }
-      // tilak & aarti: the thali sits in the far hand, the near hand puts the tilak
+      // tilak & aarti are done with the right hand only (the thali waits in the left);
+      // whoever stands on Somya's right turns to face her, so the right hand is the near one
       case 'tilak': {
-        const a = R.armReach(p, Fp, R.full({}), side, p.reachTo.x, p.reachTo.y);
-        P = Object.assign({ head: side * .08, lL: 6, lR: 6 }, ARM(side, a.s, a.e), ARM(-side, THALI.s, THALI.e));
+        const a = R.armReach(p, Fp, facing(p), 1, p.reachTo.x, p.reachTo.y);
+        P = Object.assign({ head: .08, lL: 6, lR: 6 }, ARM(1, a.s, a.e), ARM(-1, THALI.s, THALI.e));
         break;
       }
       // aarti: the thali goes round and round in front of her face (clockwise)
       case 'aarti': {
         const c = headPoint(somya, .42), ang = (T - p.aartiAt) * TAU / .95 - Math.PI / 2, r = somya.F * .17;
         const h = { x: c.x + Math.cos(ang) * r, y: c.y + Math.sin(ang) * r * .85 + somya.F * .02 };
-        const a = R.armReach(p, Fp, R.full({}), side, h.x, h.y);
-        P = Object.assign({ head: side * .08, lL: 6, lR: 6, by: .005 }, ARM(side, a.s, a.e), ARM(-side, 30, -112));
+        const a = R.armReach(p, Fp, facing(p), 1, h.x, h.y);
+        P = Object.assign({ head: .08, lL: 6, lR: 6, by: .005 }, ARM(1, a.s, a.e), ARM(-1, 30, -112));
         break;
       }
       // a blessing: the hand raised over her head
       case 'bless': {
         const c = headPoint(somya, 1.08);
-        const a = R.armReach(p, Fp, R.full({}), side, c.x, c.y);
-        P = Object.assign({ head: side * .1, lL: 6, lR: 6 }, ARM(side, a.s, a.e), ARM(-side, THALI.s, THALI.e));
+        const a = R.armReach(p, Fp, facing(p), 1, c.x, c.y);
+        P = Object.assign({ head: .1, lL: 6, lR: 6 }, ARM(1, a.s, a.e), ARM(-1, THALI.s, THALI.e));
         break;
       }
       // hands folded (Somya receiving the aarti, everyone watching)
@@ -524,7 +527,7 @@ window.BirthdayCake = (function () {
         const m = R.MOVES.walk(T / .42, 1);
         P = p.id === 'somya' ? Object.assign(m, { sR: HOLD.s, eR: HOLD.e, sL: 28, eL: -104 }) : m;
         if (p.id !== 'somya' && p.plate) Object.assign(P, ARM(side, HOLD.s, HOLD.e));
-        if (p.id !== 'somya' && p.thali) Object.assign(P, ARM(-side, THALI.s, THALI.e));
+        if (p.id !== 'somya' && p.thali) Object.assign(P, ARM(-1, THALI.s, THALI.e)); // thali in the left hand
         break;
       }
       case 'give': {
@@ -634,7 +637,7 @@ window.BirthdayCake = (function () {
       plateAt(h.x, h.y + Fp * .01, Fp * .05);
     }
     if (p.thali) {
-      const h = R.handAt(p, Fp, P, p.mode === 'aarti' ? side : -side);
+      const h = R.handAt(p, Fp, P, p.mode === 'aarti' ? 1 : -1); // right hand for aarti, left otherwise
       thaliAt(h.x, h.y + Fp * .005, Fp * .11, p.seed);
     }
   }
@@ -881,6 +884,9 @@ window.BirthdayCake = (function () {
       // stand on the riser behind the table so their shoulders line up with hers, above the cake
       await stroll(p, L.cx + dir * (somya.F * .3 + p.F * .17), L.somyaY + 1 - .69 * (somya.F - p.F));
       somya.lookSide = dir;
+      // face her so the right hand is towards her
+      p.flip = dir > 0 ? -1 : 1;
+      await wait(.2);
       // tilak on her forehead
       p.reachTo = headPoint(somya, TILAK_AT, TILAK_DX); p.mode = 'tilak';
       await wait(.55);
@@ -894,7 +900,7 @@ window.BirthdayCake = (function () {
       p.mode = 'bless';
       say(p, line, 1.9); heart(somya.x, somya.y - somya.F * 1.15);
       await wait(.7);
-      p.atSomya = false;
+      p.atSomya = false; p.flip = 1;
       back = stroll(p, p.home.x, p.home.y).then(() => { p.thali = false; p.moving = false; p.mode = 'pranam'; });
       await wait(.25);
     }
