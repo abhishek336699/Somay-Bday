@@ -848,12 +848,16 @@ window.BirthdayCake = (function () {
     caption('First, tilak & aarti for Somya 🪔');
   }
 
-  /* someone (not Somya) walks somewhere, going round the table instead of through it */
+  /* someone (not Somya) walks somewhere, going round the table instead of through it;
+     crossing from one side of the cake to the other, they walk round the front of the table */
   async function stroll(p, x, y) {
     const tl = L.cx - L.tableW / 2 - p.F * .14, tr = L.cx + L.tableW / 2 + p.F * .14;
     const behind = yy => yy < L.tableDepth, inside = xx => xx > tl && xx < tr;
     const path = [];
-    if (behind(p.y) !== behind(y) && (inside(p.x) || inside(x))) {
+    if ((p.x < L.cx) !== (x < L.cx)) {
+      const e1 = p.x < L.cx ? tl : tr, e2 = x < L.cx ? tl : tr, fy = lerp(L.backY, L.frontY, .3);
+      path.push([e1, p.y], [e1, fy], [e2, fy], [e2, y]);
+    } else if (behind(p.y) !== behind(y) && (inside(p.x) || inside(x))) {
       const ex = (inside(x) ? x : p.x) < L.cx ? tl : tr;
       path.push([ex, p.y], [ex, y]);
     }
@@ -878,11 +882,13 @@ window.BirthdayCake = (function () {
       if (!p) continue;
       const name = ((window.PEOPLE || []).find(q => q.id === id) || {}).name || id;
       caption(`${name} — tilak & aarti 🪔`);
-      // walk up to her side, thali in hand
-      const dir = p.home.x < L.cx ? -1 : 1;
-      p.thali = true; p.atSomya = true;
+      // everyone stands on the same side of her (her right as we look, where Papa stands),
+      // turned towards her, so the tilak and aarti are done with the right hand
+      const dir = 1;
+      p.thali = true;
       // stand on the riser behind the table so their shoulders line up with hers, above the cake
       await stroll(p, L.cx + dir * (somya.F * .3 + p.F * .17), L.somyaY + 1 - .69 * (somya.F - p.F));
+      p.atSomya = true;
       somya.lookSide = dir;
       // face her so the right hand is towards her
       p.flip = dir > 0 ? -1 : 1;
