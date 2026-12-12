@@ -1,6 +1,8 @@
 /* ──────────────────────────────────────────────────────────────────────────────
    "Cut the cake": the family (same cartoon bodies as the dance) gathers round a
    big three-tier cake. Three buttons drive it:
+     0. Tilak & aarti      – the elders come to her one by one with a thali and a
+                             lit diya: a roli tilak on her forehead, then aarti
      1. Light the candles  – Somya lights them one by one, the room dims
      2. Blow the candles   – a wish, a big blow, party poppers from all around,
                              confetti lands on her, everyone claps and sings
@@ -54,8 +56,15 @@ window.BirthdayCake = (function () {
     bubu: [.8, 1, 1.02],
   };
   const SERVE_WIDE = ['mumma', 'sejal', 'nani', 'badimami', 'bademama', 'mamaji', 'shibu', 'babu', 'bubu', 'noddy', 'mamiji', 'bhaiya', 'mausi', 'mausa', 'papa'];
+  // tilak & aarti, in this order, each with a blessing
+  const AARTI = [
+    ['nani', 'jeeti raho beti ♥'], ['bademama', 'sada khush raho 🙏'], ['badimami', 'bahut aashirwad ♥'],
+    ['mumma', 'meri pyaari beti ♥'], ['papa', 'God bless you beta ♥'], ['mamaji', 'khoob tarakki karo 🙏'],
+    ['mamiji', 'sada muskurati raho ♥'], ['mausa', 'yashasvi bhava 🙏'], ['mausi', 'dher saara pyaar ♥'],
+  ];
   const QUICK = SERVE.length > 9 ? .6 : 1; // a bigger family gets served a little faster
   const CANDLES = 5;
+  const TILAK_AT = .51, TILAK_DX = .036; // between Somya's eyebrows on her sticker (chin 0 … top of head 1; a nudge right)
 
   // "Happy birthday to you" (traditional), sung together
   const SONG = [
@@ -86,7 +95,7 @@ window.BirthdayCake = (function () {
   const S = {}; // scene state (cake, lights, candles…)
   const parts = [], streamers = [], bubbles = [];
   let stuck = [], drapes = [];
-  let steps = ['locked', 'locked', 'locked'];
+  let steps = ['locked', 'locked', 'locked', 'locked'];
   let busy = false, songAt = -1, ended = false;
 
   /* ─────────── tiny scheduler on the scene clock (skip-safe) ─────────── */
@@ -432,6 +441,7 @@ window.BirthdayCake = (function () {
   const towards = p => (somya.x >= p.x ? 1 : -1);
   const ARM = (side, s, e) => side > 0 ? { sR: s, eR: e } : { sL: s, eL: e };
   const HOLD = { s: 35, e: -95 };
+  const THALI = { s: 48, e: -112 }; // the thali carried up at chest height
 
   function groove(b, seed) {
     const s = Math.sin((b + seed * .37) * Math.PI);
@@ -471,6 +481,33 @@ window.BirthdayCake = (function () {
         if (p.plate) Object.assign(P, ARM(side, 150, -20));
         break;
       }
+      // tilak & aarti: the thali sits in the far hand, the near hand puts the tilak
+      case 'tilak': {
+        const a = R.armReach(p, Fp, R.full({}), side, p.reachTo.x, p.reachTo.y);
+        P = Object.assign({ head: side * .08, lL: 6, lR: 6 }, ARM(side, a.s, a.e), ARM(-side, THALI.s, THALI.e));
+        break;
+      }
+      // aarti: the thali goes round and round in front of her face (clockwise)
+      case 'aarti': {
+        const c = headPoint(somya, .42), ang = (T - p.aartiAt) * TAU / .95 - Math.PI / 2, r = somya.F * .17;
+        const h = { x: c.x + Math.cos(ang) * r, y: c.y + Math.sin(ang) * r * .85 + somya.F * .02 };
+        const a = R.armReach(p, Fp, R.full({}), side, h.x, h.y);
+        P = Object.assign({ head: side * .08, lL: 6, lR: 6, by: .005 }, ARM(side, a.s, a.e), ARM(-side, 30, -112));
+        break;
+      }
+      // a blessing: the hand raised over her head
+      case 'bless': {
+        const c = headPoint(somya, 1.08);
+        const a = R.armReach(p, Fp, R.full({}), side, c.x, c.y);
+        P = Object.assign({ head: side * .1, lL: 6, lR: 6 }, ARM(side, a.s, a.e), ARM(-side, THALI.s, THALI.e));
+        break;
+      }
+      // hands folded (Somya receiving the aarti, everyone watching)
+      case 'pranam': {
+        const s = Math.sin(T * 1.3 + p.seed);
+        P = { sL: 24, eL: -132, sR: 24, eR: -132, head: p === somya ? .05 * (p.lookSide || 0) : s * .05, by: .004, tilt: s * .01, lL: 5, lR: 5 };
+        break;
+      }
       // Somya
       case 'reach': {
         const base = R.full({ by: p.lean || 0 });
@@ -487,6 +524,7 @@ window.BirthdayCake = (function () {
         const m = R.MOVES.walk(T / .42, 1);
         P = p.id === 'somya' ? Object.assign(m, { sR: HOLD.s, eR: HOLD.e, sL: 28, eL: -104 }) : m;
         if (p.id !== 'somya' && p.plate) Object.assign(P, ARM(side, HOLD.s, HOLD.e));
+        if (p.id !== 'somya' && p.thali) Object.assign(P, ARM(-side, THALI.s, THALI.e));
         break;
       }
       case 'give': {
@@ -510,6 +548,36 @@ window.BirthdayCake = (function () {
     p.blend = Math.min(1, p.blend + dt / .28);
     p.pose = p.from && p.blend < 1 ? R.mixPose(p.from, P, ease(p.blend)) : P;
     p.pose.flip = P.flip;
+  }
+
+  /* a point on someone's face, k = 0 at the chin, 1 at the top of the head (follows the pose) */
+  function headPoint(p, k, dx = 0) {
+    const P = p.pose || RIG().full({}), F = p.F;
+    const hipY = -F * .42 + P.by * F, shY = hipY - F * .27, a = P.head * .6, r = F * .44 * k, ox = dx * F;
+    const x = r * Math.sin(a) + ox * Math.cos(a), y = shY - F * .03 - r * Math.cos(a) + ox * Math.sin(a) - hipY;
+    const c = Math.cos(P.tilt), s = Math.sin(P.tilt);
+    return { x: p.x + P.bx * F + (x * c - y * s) * (P.flip || 1), y: p.y + x * s + y * c + hipY };
+  }
+  /* the aarti thali: a brass plate with a lit diya, a bowl of roli, rice and marigold petals */
+  function thaliAt(x, y, s, seed) {
+    const gr = g.createLinearGradient(x - s, y, x + s, y);
+    gr.addColorStop(0, '#b8860b'); gr.addColorStop(.45, '#f6d36b'); gr.addColorStop(1, '#b07a12');
+    g.fillStyle = '#8a5d0c'; g.beginPath(); g.ellipse(x, y + s * .06, s, s * .32, 0, 0, TAU); g.fill();
+    g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, s, s * .3, 0, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(255,240,190,.8)'; g.lineWidth = Math.max(1, s * .05);
+    g.beginPath(); g.ellipse(x, y, s * .8, s * .22, 0, 0, TAU); g.stroke();
+    // marigold petals and rice
+    for (let i = 0; i < 9; i++) { const a = i * 2.4 + seed, rr2 = s * (.45 + (i % 3) * .14); g.fillStyle = i % 2 ? '#ff9a1f' : '#ffc233'; g.beginPath(); g.arc(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2 * .26, s * .07, 0, TAU); g.fill(); }
+    g.fillStyle = '#fffaf0';
+    for (let i = 0; i < 7; i++) { const a = i * 1.9 + seed * 2; g.beginPath(); g.ellipse(x + s * .2 + Math.cos(a) * s * .14, y - s * .02 + Math.sin(a) * s * .05, s * .03, s * .018, a, 0, TAU); g.fill(); }
+    // roli bowl
+    g.fillStyle = '#c9a24a'; g.beginPath(); g.ellipse(x - s * .42, y - s * .02, s * .17, s * .08, 0, 0, TAU); g.fill();
+    g.fillStyle = '#d81b2c'; g.beginPath(); g.ellipse(x - s * .42, y - s * .05, s * .13, s * .05, 0, 0, TAU); g.fill();
+    // the diya (clay lamp), its flame drawn glowing on top
+    const dx = x + s * .12, dy = y - s * .08;
+    g.fillStyle = '#b5532a'; g.beginPath(); g.moveTo(dx - s * .26, dy - s * .06); g.quadraticCurveTo(dx, dy + s * .2, dx + s * .3, dy - s * .1); g.lineTo(dx + s * .36, dy - s * .16); g.quadraticCurveTo(dx, dy - s * .02, dx - s * .26, dy - s * .06); g.fill();
+    g.fillStyle = '#e8873f'; g.beginPath(); g.ellipse(dx, dy - s * .06, s * .22, s * .05, 0, 0, TAU); g.fill();
+    flame(dx + s * .3, dy - s * .18, Math.max(3, s * .2), 1, T, seed);
   }
 
   /* things people hold */
@@ -565,6 +633,10 @@ window.BirthdayCake = (function () {
       const h = R.handAt(p, Fp, P, side);
       plateAt(h.x, h.y + Fp * .01, Fp * .05);
     }
+    if (p.thali) {
+      const h = R.handAt(p, Fp, P, p.mode === 'aarti' ? side : -side);
+      thaliAt(h.x, h.y + Fp * .005, Fp * .11, p.seed);
+    }
   }
 
   function drawPerson(p) {
@@ -581,6 +653,15 @@ window.BirthdayCake = (function () {
       });
       stuck.forEach(s => { g.save(); g.translate(p.x + s.dx * p.F, p.y + s.dy * p.F); g.rotate(s.r); g.fillStyle = s.c; g.fillRect(-s.s / 2, -s.s / 4, s.s, s.s / 2); g.restore(); });
       g.restore();
+      if (S.tilak > 0) {
+        // the roli tilak between the eyebrows, a few grains of rice (akshat) stuck on it
+        const f = headPoint(p, TILAK_AT, TILAK_DX), F = p.F;
+        g.save(); g.globalAlpha = S.tilak; g.translate(f.x, f.y); g.rotate((p.pose && p.pose.head * .6) || 0);
+        g.fillStyle = '#d0142a'; g.beginPath(); g.ellipse(0, 0, F * .0075, F * .022, 0, 0, TAU); g.fill();
+        g.fillStyle = '#fffaf0';
+        for (let i = 0; i < Math.min(S.rice, 6); i++) { g.beginPath(); g.ellipse(((i * 7) % 5 - 2) * F * .004, -F * .01 + ((i * 3) % 4) * F * .006, F * .004, F * .0025, i, 0, TAU); g.fill(); }
+        g.restore();
+      }
       return; // her match / knife / tray is drawn after the cake, she holds it in front
     }
     drawHeld(p);
@@ -700,7 +781,7 @@ window.BirthdayCake = (function () {
     drawFairy(T);
 
     // depth-sorted: people and the table with its cake
-    const items = people.map(p => ({ y: p.y, draw: () => drawPerson(p) }));
+    const items = people.map(p => ({ y: p.atSomya ? L.tableDepth - .5 : p.y, draw: () => drawPerson(p) }));
     items.push({ y: L.tableDepth, draw: () => { drawTable(); drawCake(T); drawCandles(); } });
     items.sort((a, c) => a.y - c.y).forEach(it => it.draw());
     drawHeld(somya);
@@ -760,7 +841,69 @@ window.BirthdayCake = (function () {
     say(somya, 'ohhh! 😍', 2);
     await wait(2);
     mode(family(), 'idle');
-    steps = ['ready', 'locked', 'locked']; setSteps();
+    steps = ['ready', 'locked', 'locked', 'locked']; setSteps();
+    caption('First, tilak & aarti for Somya 🪔');
+  }
+
+  /* someone (not Somya) walks somewhere, going round the table instead of through it */
+  async function stroll(p, x, y) {
+    const tl = L.cx - L.tableW / 2 - p.F * .14, tr = L.cx + L.tableW / 2 + p.F * .14;
+    const behind = yy => yy < L.tableDepth, inside = xx => xx > tl && xx < tr;
+    const path = [];
+    if (behind(p.y) !== behind(y) && (inside(p.x) || inside(x))) {
+      const ex = (inside(x) ? x : p.x) < L.cx ? tl : tr;
+      path.push([ex, p.y], [ex, y]);
+    }
+    path.push([x, y]);
+    p.moving = true; p.mode = 'walk';
+    for (const [px, py] of path) {
+      const d = Math.hypot(px - p.x, py - p.y);
+      if (d > 1) await tw(p, { x: px, y: py }, Math.max(.2, d / (p.F * 2.4)), t => t);
+    }
+    p.mode = 'idle';
+  }
+  async function tilakAarti() {
+    busy = true; setSteps();
+    caption('Tilak & aarti for Somya 🪔');
+    const fam = family();
+    mode(fam, 'pranam'); somya.mode = 'pranam';
+    sfx('chime', ['C6', 'G6']);
+    await wait(.6);
+    let back = Promise.resolve();
+    for (const [id, line] of AARTI) {
+      const p = people.find(q => q.id === id);
+      if (!p) continue;
+      const name = ((window.PEOPLE || []).find(q => q.id === id) || {}).name || id;
+      caption(`${name} — tilak & aarti 🪔`);
+      // walk up to her side, thali in hand
+      const dir = p.home.x < L.cx ? -1 : 1;
+      p.thali = true; p.atSomya = true;
+      // stand on the riser behind the table so their shoulders line up with hers, above the cake
+      await stroll(p, L.cx + dir * (somya.F * .3 + p.F * .17), L.somyaY + 1 - .69 * (somya.F - p.F));
+      somya.lookSide = dir;
+      // tilak on her forehead
+      p.reachTo = headPoint(somya, TILAK_AT, TILAK_DX); p.mode = 'tilak';
+      await wait(.55);
+      S.rice++; tw(S, { tilak: 1 }, .2);
+      sfx('pling'); sparkle(p.reachTo.x, p.reachTo.y, 6);
+      await wait(.35);
+      // aarti: two circles round her face, a bell on each
+      p.aartiAt = T; p.mode = 'aarti';
+      for (let k = 0; k < 2; k++) { sfx('chime', ['A5', 'E6']); await wait(.95); }
+      // a blessing, then back to their place (the next one is already on the way)
+      p.mode = 'bless';
+      say(p, line, 1.9); heart(somya.x, somya.y - somya.F * 1.15);
+      await wait(.7);
+      p.atSomya = false;
+      back = stroll(p, p.home.x, p.home.y).then(() => { p.thali = false; p.moving = false; p.mode = 'pranam'; });
+      await wait(.25);
+    }
+    await back;
+    somya.lookSide = 0;
+    mode(fam, 'idle'); somya.mode = 'idle';
+    say(somya, 'thank you everyone 🙏', 2);
+    sfx('chime', ['C6', 'E6', 'G6']);
+    busy = false; steps[0] = 'done'; steps[1] = 'ready'; setSteps();
     caption('Light the candles, Somya 🕯️');
   }
 
@@ -790,7 +933,7 @@ window.BirthdayCake = (function () {
     await tw(tgt, { x: L.cx + L.F * .2, y: L.cakeTop - L.F * .05 }, .4);
     somya.hold = null; somya.mode = 'idle';
     ['ooh ✨', 'aww ♥', 'so pretty 🕯️', 'wow'].forEach((t, i) => say(family()[(i * 2 + 1) % family().length], t, 2));
-    busy = false; steps[0] = 'done'; steps[1] = 'ready'; setSteps();
+    busy = false; steps[1] = 'done'; steps[2] = 'ready'; setSteps();
     caption('Make a wish, Somya… then blow! 🌬️');
   }
 
@@ -843,7 +986,7 @@ window.BirthdayCake = (function () {
     ['Happy birthday!! 🎉', 'surprise! 🥳', 'yayyy!', '🎉🎉🎉'].forEach((t, i) => say(fam[(i * 3) % fam.length], t, 2));
     await wait(1.8);
     await sing();
-    busy = false; steps[1] = 'done'; steps[2] = 'ready'; setSteps();
+    busy = false; steps[2] = 'done'; steps[3] = 'ready'; setSteps();
     caption('Now cut the cake, Somya! 🔪');
   }
 
@@ -906,7 +1049,7 @@ window.BirthdayCake = (function () {
     // back behind the cake
     await walkTo(L.cx, L.somyaY);
     somya.flip = 1; somya.hold = null; somya.mode = 'idle';
-    busy = false; steps[2] = 'done'; setSteps();
+    busy = false; steps[3] = 'done'; setSteps();
     await finale();
   }
   async function walkTo(x, y) {
@@ -966,10 +1109,10 @@ window.BirthdayCake = (function () {
     cancelAll();
     busy = false; songAt = -1;
     MUS().setMood && MUS().setMood(null);
-    Object.assign(S, { cakeIn: 1, dim: 0, candles: 0, cut: 1, tray: 0, flash: 0, wind: 0, matchLit: false });
+    Object.assign(S, { cakeIn: 1, dim: 0, candles: 0, cut: 1, tray: 0, flash: 0, wind: 0, matchLit: false, tilak: 1, rice: Math.max(S.rice, 6) });
     S.lit = S.lit.map(() => 0);
-    people.forEach(p => { p.moving = false; p.x = p.home.x; p.y = p.home.y; p.flip = 1; p.flipS = 1; p.plate = p !== somya; p.hold = null; });
-    steps = ['done', 'done', 'done']; setSteps();
+    people.forEach(p => { p.moving = false; p.x = p.home.x; p.y = p.home.y; p.flip = 1; p.flipS = 1; p.plate = p !== somya; p.hold = null; p.thali = false; p.atSomya = false; });
+    steps = ['done', 'done', 'done', 'done']; setSteps();
     finale().catch(() => {});
   }
 
@@ -984,9 +1127,10 @@ window.BirthdayCake = (function () {
       <div class="ck-bar">
         <p class="ck-say" aria-live="polite"></p>
         <div class="ck-btns">
-          <button type="button" class="ck-btn" data-i="0"><span class="ck-ico">🕯️</span><span class="ck-lbl">Light the candles</span></button>
-          <button type="button" class="ck-btn" data-i="1"><span class="ck-ico">🌬️</span><span class="ck-lbl">Blow the candles</span></button>
-          <button type="button" class="ck-btn" data-i="2"><span class="ck-ico">🔪</span><span class="ck-lbl">Cut the cake</span></button>
+          <button type="button" class="ck-btn" data-i="0"><span class="ck-ico">🪔</span><span class="ck-lbl">Tilak &amp; aarti</span></button>
+          <button type="button" class="ck-btn" data-i="1"><span class="ck-ico">🕯️</span><span class="ck-lbl">Light the candles</span></button>
+          <button type="button" class="ck-btn" data-i="2"><span class="ck-ico">🌬️</span><span class="ck-lbl">Blow the candles</span></button>
+          <button type="button" class="ck-btn" data-i="3"><span class="ck-ico">🔪</span><span class="ck-lbl">Cut the cake</span></button>
         </div>
       </div>
       <button class="ck-skip" type="button">skip <span aria-hidden="true">›</span></button>
@@ -1000,7 +1144,7 @@ window.BirthdayCake = (function () {
     cv = root.querySelector('.ck-canvas');
     g = cv.getContext('2d');
     ui = { bar: root.querySelector('.ck-bar'), say: root.querySelector('.ck-say'), btns: [...root.querySelectorAll('.ck-btn')], end: root.querySelector('.ck-end') };
-    const acts = [lightCandles, blowCandles, cutCake];
+    const acts = [tilakAarti, lightCandles, blowCandles, cutCake];
     ui.btns.forEach((btn, i) => btn.addEventListener('click', () => { if (steps[i] !== 'ready' || busy) return; run(acts[i]); }));
     root.querySelector('.ck-skip').addEventListener('click', skipToEnd);
     root.querySelector('.ck-back').addEventListener('click', finish);
@@ -1015,10 +1159,10 @@ window.BirthdayCake = (function () {
   }
   function reset() {
     cancelAll();
-    Object.assign(S, { cakeIn: 0, dim: 0, candles: 1, cut: 0, tray: 0, flash: 0, wind: 0, matchLit: false, lit: new Array(CANDLES).fill(0) });
+    Object.assign(S, { cakeIn: 0, dim: 0, candles: 1, cut: 0, tray: 0, flash: 0, wind: 0, matchLit: false, lit: new Array(CANDLES).fill(0), tilak: 0, rice: 0 });
     parts.length = 0; streamers.length = 0; bubbles.length = 0; stuck = []; drapes = [];
-    people.forEach(p => { p.mode = 'idle'; p.plate = false; p.hold = null; p.flip = 1; p.flipS = 1; p.moving = false; p.pose = null; p.from = null; p.lastMode = null; });
-    steps = ['locked', 'locked', 'locked']; busy = false; songAt = -1; ended = false; T = 0;
+    people.forEach(p => { p.mode = 'idle'; p.plate = false; p.thali = false; p.atSomya = false; p.lookSide = 0; p.hold = null; p.flip = 1; p.flipS = 1; p.moving = false; p.pose = null; p.from = null; p.lastMode = null; });
+    steps = ['locked', 'locked', 'locked', 'locked']; busy = false; songAt = -1; ended = false; T = 0;
     ui.end.classList.remove('is-on'); root.classList.remove('is-ended'); gsap.set(ui.end, { autoAlpha: 0 });
     ui.say.textContent = '';
     setSteps();
