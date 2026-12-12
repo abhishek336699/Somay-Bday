@@ -15,6 +15,7 @@ window.BirthdayRoom = (function () {
   const $ = s => document.querySelector(s);
 
   const TABLE = { w: 7.6, d: 1.6, h: 1.05, z: 2.8 };
+  const TABLE_MIN = 7.6, TABLE_MAX = 12.4; // the table (and the wall behind it) grows on wide screens
   const FOV = 36;
   const FONT = 'Fredoka, ui-rounded, system-ui, sans-serif';
 
@@ -262,7 +263,7 @@ window.BirthdayRoom = (function () {
     scene.add(fringe.rod);
   }
   function updateFringe(t) {
-    const W = Math.min(view.archHalf * 2 - 1.8, 9.4);
+    const W = Math.min(view.archHalf * 2 - 1.8, Math.max(9.4, TABLE.w + 1.8));
     fringe.rod.scale.y = W + .3;
     fringe.rod.position.set(0, fringe.H + .02, .16);
     for (const it of fringe.items) {
@@ -462,8 +463,13 @@ window.BirthdayRoom = (function () {
     g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     return g;
   }
+  let tableGroup = null;
   function buildTable() {
-    const g = new THREE.Group();
+    if (tableGroup) {
+      scene.remove(tableGroup);
+      tableGroup.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+    }
+    const g = tableGroup = new THREE.Group();
     const cloth = new THREE.MeshStandardMaterial({ color: '#fffaf6', roughness: .85 });
     const top = new THREE.Mesh(new THREE.BoxGeometry(TABLE.w + .14, .08, TABLE.d + .14), cloth);
     top.position.set(0, TABLE.h - .04, TABLE.z);
@@ -637,7 +643,7 @@ window.BirthdayRoom = (function () {
       const x = gs.length > 1 ? x0 + (i / (gs.length - 1)) * (x1 - x0) : 0;
       const r = rows - 1 - (i % rows); // 0 = front … rows-1 = back
       const k = r / (rows - 1);
-      p.slot.set(x, TABLE.h + p.H / 2 - .24 + k * .38, backEdge - .42 - k * .58);
+      p.slot.set(x, TABLE.h + p.H / 2 - .24 + k * (MANY ? .78 : .38), backEdge - .42 - k * .58); // back rows stand higher, like bleachers
       p.ph = x * .9;
     });
     if (somya) somya.ph = somya.slot.x * .9;
@@ -798,6 +804,20 @@ window.BirthdayRoom = (function () {
     const effW = Math.max(200, W - mw), effH = Math.max(200, H - mh);
     view.effAspect = effW / effH;
 
+    // how wide can the party be? fit the height first, then use the spare width for a longer table
+    {
+      const tanH0 = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+      const topY = view.lettersTop + 1.55, distH0 = ((topY - .25) / 2) / tanH0 * 1.04;
+      const fitW = 2 * tanH0 * view.effAspect * distH0 - .5;
+      const want = clamp(Math.round((fitW * .94 - 1.6) * 10) / 10, TABLE_MIN, TABLE_MAX);
+      if (Math.abs(want - TABLE.w) > .15) {
+        TABLE.w = want;
+        view.contentW = TABLE.w + 1.6;
+        buildTable();
+        layoutPeople();
+      }
+    }
+
     layoutLetters();
     view.archTop = view.lettersTop + 1.0;
 
@@ -812,7 +832,7 @@ window.BirthdayRoom = (function () {
 
     // arch hugs the visible wall
     const wallHalfW = tanH * view.effAspect * (dist + focusZ - .7);
-    view.archHalf = clamp(wallHalfW * .93, view.contentW / 2 + .35, 7.4);
+    view.archHalf = clamp(wallHalfW * .93, view.contentW / 2 + .35, Math.max(7.4, view.contentW / 2 + 1.2));
 
     // full frame with the menu area added, so the room centres in the free space
     const fullW = W + mw, fullH = H + mh;

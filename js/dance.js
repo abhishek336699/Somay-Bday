@@ -390,7 +390,60 @@ window.BirthdayDance = (function () {
       return { sL: 150, eL: -6, sR: 150, eR: -6, by: -Math.abs(Math.sin(b * Math.PI)) * .03, lL: 12, lR: 12, head: 0 };
     },
     idle(b) { const s = Math.sin(b * Math.PI); return { by: -Math.abs(s) * .01, sL: 14, eL: 10, sR: 14, eR: 10, lL: 5, lR: 5, head: s * .05 }; },
+
+    /* ── the choreography: six named moves the whole family does together, on the beat ── */
+    // Bhangra shoulder bounce: wide, knees bent, hands up at chest height, shoulders pumping alternately
+    shrug(b, a) {
+      const h = b * 2, p = pulse(h % 1, 2), side = Math.floor(h) % 2 ? 1 : -1, pump = p * 16 * a;
+      const knee = Math.abs(Math.cos(b * Math.PI));
+      return { by: .022 - p * .028 * a, tilt: side * p * .05, head: side * .05 - p * .03,
+        sL: 36 + (side < 0 ? pump : 0), eL: 114, sR: 36 + (side > 0 ? pump : 0), eR: 114,
+        lL: 17, lR: 17, kL: 12 + knee * 10, kR: 12 + knee * 10 };
+    },
+    // Lightbulb twist: arms up with elbows at 90°, wrists twisting, hopping on one knee (switches every two beats)
+    lightbulb(b, a) {
+      const w = Math.sin(b * TAU * 2) * 22, side = Math.floor(b / 2) % 2, hop = Math.abs(Math.sin(b * Math.PI));
+      return { by: -hop * .05 * a, tilt: side ? -.04 : .04, head: side ? -.08 : .08,
+        sL: 122, eL: 58 + w, sR: 122, eR: 58 - w,
+        liftL: side ? hop * a : 0, liftR: side ? 0 : hop * a, lL: side ? 4 : 10, lR: side ? 10 : 4, kL: 6, kR: 6 };
+    },
+    // Harvest clap (taali): deep knee bounce, arms swing wide, sharp clap at the chest on every beat
+    taali(b, a) {
+      const k = pulse(b % 1, 5), dip = Math.abs(Math.cos(b * Math.PI));
+      return { by: .03 * (1 - dip) - .02 * k, head: -.07 * k, tilt: Math.sin(b * Math.PI) * .03,
+        sL: lerp(104, 28, k), eL: lerp(-4, -102, k), sR: lerp(104, 28, k), eR: lerp(-4, -102, k),
+        lL: 17, lR: 17, kL: 8 + 14 * (1 - dip), kR: 8 + 14 * (1 - dip) };
+    },
+    // Thumka: the hip pops out on the beat (side switches every two beats); one hand on the waist, the other by the face
+    thumkaBeat(b, a) {
+      const side = Math.floor(b / 2) % 2 ? 1 : -1, p = pulse(b % 1, 3), tw = Math.sin(b * TAU) * 12;
+      return { bx: side * p * .05 * a, by: -p * .012, tilt: -side * p * .12 * a, head: side * (.1 + p * .05),
+        sL: side < 0 ? 42 : 128, eL: side < 0 ? -118 : 52 + tw, sR: side > 0 ? 42 : 128, eR: side > 0 ? -118 : 52 + tw,
+        lL: 6 + (side < 0 ? p * 6 : 0), lR: 6 + (side > 0 ? p * 6 : 0), kL: side > 0 ? 12 : 2, kR: side < 0 ? 12 : 2, flare: side * p * .8 };
+    },
+    // Chakkar: a full turn on the toes every two beats; arms out at shoulder height, then overhead with flaring wrists
+    chakkar(b, a) {
+      const sp = (b % 2) / 2, turn = sp < .5 ? 2 * sp * sp : 1 - 2 * (1 - sp) * (1 - sp), over = Math.floor(b / 2) % 2, w = Math.sin(b * TAU * 2) * 12;
+      return { flip: Math.cos(turn * TAU), by: -.03 - Math.sin(sp * Math.PI) * .015, head: .05,
+        sL: over ? 162 : 92, eL: over ? 24 + w : 6 + w, sR: over ? 162 : 92, eR: over ? 24 - w : 6 - w,
+        lL: 4, lR: 4, kL: 2, kR: 2, flare: 1.3 * Math.sin(sp * Math.PI) };
+    },
+    // Bollywood point (desi dab): step-touch side to side; every fourth beat strike a pose pointing up and out
+    bollyPoint(b, a) {
+      const s = Math.sin(b * Math.PI), q = b % 4, step = Math.floor(b) % 2;
+      const k = q < 3 ? 0 : q < 3.18 ? ease((q - 3) / .18) : q < 3.82 ? 1 : ease((4 - q) / .18);
+      const base = { bx: s * .05 * a, by: -Math.abs(Math.cos(b * Math.PI)) * .015, tilt: s * .05, head: s * .08,
+        sL: 32 + 12 * s, eL: 72, sR: 32 - 12 * s, eR: 72,
+        lL: 6 + (step ? 10 : 2), lR: 6 + (step ? 2 : 10), kL: step ? 2 : 14, kR: step ? 14 : 2 };
+      const hit = { bx: 0, by: -.01, tilt: -.09, head: -.16, sL: 52, eL: -112, sR: 142, eR: -4, lL: 12, lR: 12, kL: 4, kR: 4 };
+      const o = {};
+      for (const key in base) o[key] = lerp(base[key], hit[key], k);
+      return o;
+    },
   };
+  // the routine: everyone does the same move at the same time, eight beats (two bars) each, in this order
+  const CHOREO = ['shrug', 'lightbulb', 'taali', 'thumkaBeat', 'chakkar', 'bollyPoint'];
+  const choreoAt = b => CHOREO[((Math.floor(b / 8) % CHOREO.length) + CHOREO.length) % CHOREO.length];
   const SETS = {
     m: ['bhangra', 'clapUp', 'waist', 'bulb'],
     f: ['thumka', 'garba', 'twirl', 'lotus', 'clapUp'],
@@ -403,12 +456,97 @@ window.BirthdayDance = (function () {
   }
   function full(p) { return Object.assign(poseZero(), p); }
 
-  function choose(d, b, t, en) {
-    // during the loud choruses everyone does the same move together
-    const block = Math.floor(b / 8);
-    if (en > .78) return block % 2 ? (d.c.g === 'f' ? 'thumka' : d.c.g === 'k' ? 'jump' : 'bhangra') : 'clapUp';
-    const set = SETS[d.c.g];
-    return set[(block + d.seed) % set.length];
+  // no randomness: the whole floor follows the routine together, in time with the song
+  function choose(d, b) { return choreoAt(b); }
+
+  /* ─────────── the saree, draped the Nivi way ───────────
+     front pleats tucked at the navel, a straight wrap to the ankles with a broad border,
+     the pallu rising from the right hip across the chest over the left shoulder, and
+     hanging long down the back. (x > 0 is the wearer's left as we look at her.) */
+  function sareePath(pts) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); }
+  function drawSareeLower(c, F, P, d, hipY, hw) {
+    const waistY = hipY - F * .03, hemY = -F * .02;
+    const sway = (-P.bx * F * .6 + P.flare * F * .05) * .3;
+    const top = hw * 1.12, bot = F * (.118 + Math.abs(P.flare) * .02);
+    // the wrap: a slim column to the ankles
+    g.fillStyle = c.main;
+    g.beginPath();
+    g.moveTo(-top, waistY);
+    g.quadraticCurveTo(-top * 1.25 + sway * .3, (waistY + hemY) * .5, -bot + sway, hemY);
+    g.lineTo(bot + sway, hemY);
+    g.quadraticCurveTo(top * 1.25 + sway * .3, (waistY + hemY) * .5, top, waistY);
+    g.closePath(); g.fill();
+    // soft fold shading down the sides
+    g.fillStyle = 'rgba(0,0,0,.09)';
+    sareePath([[top * .55, waistY], [top, waistY], [bot + sway, hemY], [bot * .55 + sway, hemY]]); g.fill();
+    // the outer layer's edge: from the waist on her left, sweeping down across to the hem on her right
+    g.strokeStyle = c.trim; g.lineWidth = F * .012;
+    g.beginPath(); g.moveTo(top * .9, waistY + F * .01); g.quadraticCurveTo(top * .2 + sway * .3, (waistY + hemY) * .5, -bot * .55 + sway, hemY - F * .02); g.stroke();
+    // front pleats: a fan of folds from the navel to the feet
+    const n = 7, pTop = waistY + F * .012, x0 = -hw * .05, tw = hw * .5, bw = bot * 1.05;
+    for (let i = 0; i < n; i++) {
+      const fan = Math.sin(d.t * 4 + i) * F * .004 * Math.abs(P.flare);
+      const a0 = x0 - tw / 2 + tw * i / n, a1 = x0 - tw / 2 + tw * (i + 1) / n;
+      const b0 = x0 - bw / 2 + bw * i / n + sway + fan, b1 = x0 - bw / 2 + bw * (i + 1) / n + sway + fan;
+      g.fillStyle = i % 2 ? 'rgba(0,0,0,.13)' : 'rgba(255,255,255,.1)';
+      sareePath([[a0, pTop], [a1, pTop], [b1, hemY], [b0, hemY]]); g.fill();
+    }
+    g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = Math.max(1, F * .004);
+    for (let i = 0; i <= n; i++) { g.beginPath(); g.moveTo(x0 - tw / 2 + tw * i / n, pTop); g.lineTo(x0 - bw / 2 + bw * i / n + sway, hemY - F * .005); g.stroke(); }
+    // the broad border along the hem, zig-zagging over the pleat edges
+    g.fillStyle = c.trim;
+    sareePath([[-bot + sway, hemY - F * .03], [bot + sway, hemY - F * .03], [bot + sway, hemY], [-bot + sway, hemY]]); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.35)';
+    for (let i = 0; i < 9; i++) { const x = lerp(-bot, bot, (i + .5) / 9) + sway; g.beginPath(); g.arc(x, hemY - F * .015, F * .005, 0, TAU); g.fill(); }
+    g.fillStyle = c.trim;
+    for (let i = 0; i < n; i++) { const xa = x0 - bw / 2 + bw * i / n + sway, xb = xa + bw / n; sareePath([[xa, hemY - F * .03], [xb, hemY - F * .03], [(xa + xb) / 2, hemY - F * .05]]); g.fill(); }
+  }
+  function drawPalluFront(c, F, P, hipY, shY, sw, hw) {
+    const waistY = hipY - F * .03;
+    // a band rising from her right hip, across the chest, over the left shoulder
+    const lo1 = [-hw * 1.18, waistY + F * .015], lo2 = [sw * 1.02, shY + F * .05];
+    const up1 = [sw * .5, shY - F * .03], up2 = [-hw * 1.18, waistY - F * .085];
+    g.fillStyle = c.main;
+    g.beginPath(); g.moveTo(lo1[0], lo1[1]);
+    g.quadraticCurveTo(hw * .3, hipY - F * .06, lo2[0], lo2[1]);
+    g.lineTo(sw * .98, shY - F * .025); g.lineTo(up1[0], up1[1]);
+    g.quadraticCurveTo(-hw * .25, shY + F * .08, up2[0], up2[1]);
+    g.closePath(); g.fill();
+    // little folds along the drape
+    g.strokeStyle = 'rgba(0,0,0,.14)'; g.lineWidth = Math.max(1, F * .004);
+    for (let i = 1; i <= 3; i++) {
+      const k = i / 4;
+      g.beginPath(); g.moveTo(lerp(lo1[0], up2[0], k), lerp(lo1[1], up2[1], k)); g.quadraticCurveTo(lerp(hw * .3, -hw * .25, k), lerp(hipY - F * .06, shY + F * .08, k), lerp(lo2[0], up1[0], k), lerp(lo2[1], up1[1], k)); g.stroke();
+    }
+    // the border runs along the top edge of the pallu, plus a fine line below
+    g.strokeStyle = c.trim; g.lineWidth = F * .018;
+    g.beginPath(); g.moveTo(up1[0], up1[1]); g.quadraticCurveTo(-hw * .25, shY + F * .08, up2[0], up2[1]); g.stroke();
+    g.lineWidth = F * .006;
+    g.beginPath(); g.moveTo(lo1[0], lo1[1]); g.quadraticCurveTo(hw * .3, hipY - F * .06, lo2[0], lo2[1]); g.stroke();
+    // a brooch where it's pinned at the shoulder
+    g.fillStyle = '#f3c95f'; g.beginPath(); g.arc(sw * .78, shY + F * .005, F * .012, 0, TAU); g.fill();
+  }
+  function drawPalluBack(c, F, P, d, hipY, shY, sw) {
+    // the long end hangs behind her left shoulder and swings as she moves
+    const fl = Math.sin(d.t * 3 + d.seed) * F * .025 - P.bx * F * .5 + P.flare * F * .05;
+    const x0 = sw * .55, x1 = sw * 1.05, y0 = shY - F * .02;
+    const yb = hipY + F * .26, xb0 = sw * .75 + fl * 1.4, xb1 = sw * 1.6 + fl * 1.8;
+    g.fillStyle = c.main;
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y0 + F * .01);
+    g.quadraticCurveTo(sw * 1.5 + fl, hipY - F * .05, xb1, yb);
+    g.lineTo(xb0, yb + F * .01);
+    g.quadraticCurveTo(sw * .7 + fl * .6, hipY - F * .05, x0, y0);
+    g.closePath(); g.fill();
+    // its richly worked end panel and tassels
+    const k0 = .7;
+    const ax = lerp(sw * 1.5 + fl, xb1, k0), ay = lerp(hipY - F * .05, yb, k0), bx = lerp(sw * .7 + fl * .6, xb0, k0), by = lerp(hipY - F * .05, yb + F * .01, k0);
+    g.fillStyle = c.duppata || c.trim;
+    sareePath([[bx, by], [ax, ay], [xb1, yb], [xb0, yb + F * .01]]); g.fill();
+    g.strokeStyle = c.trim; g.lineWidth = F * .012;
+    g.beginPath(); g.moveTo(bx, by); g.lineTo(ax, ay); g.stroke();
+    g.beginPath(); g.moveTo(xb0, yb + F * .01); g.lineTo(xb1, yb); g.stroke();
+    g.lineWidth = Math.max(1, F * .004);
+    for (let i = 0; i <= 5; i++) { const x = lerp(xb0, xb1, i / 5), y = lerp(yb + F * .01, yb, i / 5); g.beginPath(); g.moveTo(x, y); g.lineTo(x + fl * .2, y + F * .025); g.stroke(); }
   }
 
   function drawDancer(d, pose, F) {
@@ -430,6 +568,9 @@ window.BirthdayDance = (function () {
     const arm = F * .052, leg = F * .065;
     const ua = F * .15, fa = F * .14, th = F * .215, sh = F * .2;
     const flip = P.flip;
+
+    // a saree's pallu hangs down the back from the left shoulder (behind everything else)
+    if (c.g === 'f' && c.dress === 'saree') drawPalluBack(c, F, P, d, hipY, shY, sw);
 
     // ── legs ──
     const legCol = c.g === 'f' ? c.skin : c.pants;
@@ -458,8 +599,10 @@ window.BirthdayDance = (function () {
     g.save();
     g.translate(0, hipY); g.rotate(P.tilt); g.translate(0, -hipY);
 
-    // skirt (lehenga / saree) hangs from the waist, swinging with the hips
-    if (c.g === 'f') {
+    const saree = c.g === 'f' && c.dress === 'saree';
+    if (saree) drawSareeLower(c, F, P, d, hipY, hw);
+    // lehenga: a full flared skirt hanging from the waist, swinging with the hips
+    else if (c.g === 'f') {
       const waistY = hipY - F * .02, hemY = -F * .03;
       const fl = P.flare;
       const lw = c.dress === 'saree' ? F * .16 : F * .25;
@@ -483,16 +626,6 @@ window.BirthdayDance = (function () {
       g.lineWidth = Math.max(1, F * .006); g.globalAlpha = .5;
       for (let i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(i * hw * .3, waistY + F * .01); g.lineTo(i * lw * .28 + sway, hemY - F * .03); g.stroke(); }
       g.globalAlpha = 1;
-      if (c.dress === 'saree') {
-        // saree: a fan of front pleats tucked at the waist, edged in the border colour
-        const pt = hw * .35, pb = lw * .42;
-        g.fillStyle = 'rgba(0,0,0,.1)';
-        g.beginPath(); g.moveTo(-pt, waistY + F * .02); g.lineTo(pt, waistY + F * .02); g.lineTo(pb + sway, hemY); g.lineTo(-pb + sway, hemY); g.closePath(); g.fill();
-        g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = Math.max(1, F * .005);
-        for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(i * pt * .45, waistY + F * .02); g.lineTo(i * pb * .45 + sway, hemY - F * .01); g.stroke(); }
-        g.strokeStyle = c.trim; g.lineWidth = Math.max(1, F * .01);
-        g.beginPath(); g.moveTo(pt, waistY + F * .02); g.lineTo(pb + sway, hemY - F * .02); g.stroke();
-      }
       if (c.dress === 'lehenga') {
         // little gold buti dots
         g.fillStyle = c.trim;
@@ -514,8 +647,9 @@ window.BirthdayDance = (function () {
     g.lineTo(-hemW + (c.g === 'f' ? 0 : P.bx * -F * .1), hemY2);
     g.closePath(); g.fill();
     if (c.g === 'f') {
-      // waist sliver + necklace
-      g.fillStyle = c.skin; g.fillRect(-hw * 1.05, hipY - F * .075, hw * 2.1, F * .035);
+      // waist sliver (a saree blouse is short, so more midriff shows) + necklace
+      if (saree) { g.fillStyle = c.skin; g.fillRect(-hw * 1.08, shY + F * .14, hw * 2.16, hipY - F * .03 - (shY + F * .14)); }
+      else { g.fillStyle = c.skin; g.fillRect(-hw * 1.05, hipY - F * .075, hw * 2.1, F * .035); }
       g.strokeStyle = '#f3c95f'; g.lineWidth = F * .008;
       g.beginPath(); g.arc(0, shY - F * .03, F * .05, .3, Math.PI - .3); g.stroke();
     } else {
@@ -552,8 +686,9 @@ window.BirthdayDance = (function () {
       }
     }
 
-    // dupatta / pallu: across one shoulder and flowing behind
-    if (c.g === 'f') {
+    if (saree) drawPalluFront(c, F, P, hipY, shY, sw, hw);
+    // lehenga dupatta: across one shoulder and flowing behind
+    else if (c.g === 'f') {
       const fl = Math.sin(d.t * 3 + d.seed) * F * .03 - P.bx * F * .5;
       g.fillStyle = c.duppata; g.globalAlpha = .82;
       g.beginPath();
@@ -571,11 +706,6 @@ window.BirthdayDance = (function () {
       g.quadraticCurveTo(-sw * 1.1 + fl * .6, hipY - F * .06, -sw * .75, shY + F * .02);
       g.closePath(); g.fill();
       g.globalAlpha = 1;
-      if (c.dress === 'saree') {
-        // the pallu hangs long from the shoulder, with a gold border at its end
-        g.strokeStyle = c.trim; g.lineWidth = F * .014;
-        g.beginPath(); g.moveTo(-sw * 1.25 + fl * 1.6, hipY + F * .16); g.lineTo(-sw * 1.0 + fl * 1.5, hipY + F * .17); g.stroke();
-      }
       g.strokeStyle = c.trim; g.lineWidth = F * .008;
       g.beginPath(); g.moveTo(-sw * .45, shY - F * .035); g.quadraticCurveTo(hw * .2, hipY - F * .12, hw * 1.2, hipY - F * .02); g.stroke();
     }
@@ -592,8 +722,16 @@ window.BirthdayDance = (function () {
       const ex = sx + side * Math.sin(a1) * ua, ey = sy + Math.cos(a1) * ua;
       const hx = ex + side * Math.sin(a2) * fa, hy = ey + Math.cos(a2) * fa;
       g.lineCap = 'round';
-      g.strokeStyle = sleeve; g.lineWidth = arm;
-      g.beginPath(); g.moveTo(sx, sy); g.lineTo(ex, ey); g.stroke();
+      if (saree) {
+        // short blouse sleeve, bare arm below it
+        g.strokeStyle = c.skin; g.lineWidth = arm * .9;
+        g.beginPath(); g.moveTo(sx, sy); g.lineTo(ex, ey); g.stroke();
+        g.strokeStyle = sleeve; g.lineWidth = arm * 1.05;
+        g.beginPath(); g.moveTo(sx, sy); g.lineTo(lerp(sx, ex, .45), lerp(sy, ey, .45)); g.stroke();
+      } else {
+        g.strokeStyle = sleeve; g.lineWidth = arm;
+        g.beginPath(); g.moveTo(sx, sy); g.lineTo(ex, ey); g.stroke();
+      }
       g.strokeStyle = c.g === 'f' ? c.skin : sleeve; g.lineWidth = arm * .85;
       g.beginPath(); g.moveTo(ex, ey); g.lineTo(hx, hy); g.stroke();
       if (c.g === 'f') { // bangles
@@ -850,7 +988,7 @@ window.BirthdayDance = (function () {
     if (p) img.src = p.src;
     return { id, c: CAST[id], img, x: 0, y: 0, t: 0, seed: Object.keys(CAST).indexOf(id) };
   }
-  const rig = { CAST, MOVES, full, mixPose, poseZero, drawFigure, armReach, handAt, makeFigure };
+  const rig = { CAST, MOVES, CHOREO, choreoAt, full, mixPose, poseZero, drawFigure, armReach, handAt, makeFigure };
 
   /* ─────────── DOM + lifecycle ─────────── */
   function build() {

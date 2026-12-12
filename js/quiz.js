@@ -272,15 +272,15 @@ window.BirthdayQuiz = (function () {
     if (p.mode === 'wow') { const w = Math.sin(T * 9) * 16; return R.full({ sL: 158 + w, eL: 12, sR: 158 - w, eR: 12, by: -Math.abs(Math.sin(T * 6)) * .05, head: Math.sin(T * 5) * .1 }); }
     if (p.mode === 'clap') { const k = Math.pow(Math.max(0, Math.cos(T * 7)), 6), e = -80 - 28 * k; return R.full({ sL: 32, eL: e, sR: 32, eR: e, by: -Math.abs(Math.sin(T * 3.5)) * .012, head: Math.sin(T * 2 + p.seed) * .1 }); }
     if (p.mode === 'cheer') { const w = Math.sin(b * TAU) * 14; return R.full({ sL: 155 + w, eL: 10, sR: 155 - w, eR: 10, by: -Math.abs(Math.sin(b * Math.PI)) * .035 }); }
-    // everyone else: a mix of the dance-floor moves, gently
-    const set = p.fig.c.g === 'f' ? ['thumka', 'garba', 'lotus'] : p.fig.c.g === 'k' ? ['jump', 'clapUp'] : ['bhangra', 'clapUp', 'waist'];
-    const mv = set[(Math.floor(b / 8) + p.seed) % set.length];
-    const P = R.full((R.MOVES[mv] || R.MOVES.idle)(b + p.seed * .25, .55));
-    const G = groove(b, p.seed);
+    // everyone else: the dance-floor routine, all together and on the beat (gently)
+    const mv = R.choreoAt ? R.choreoAt(b) : 'idle';
+    const P = R.full((R.MOVES[mv] || R.MOVES.idle)(b, .55));
+    const G = groove(b, 0);
     return R.mixPose(R.full(G), P, .6);
   }
   function drawPeople(dt) {
-    const R = RIG(), b = T / .62;
+    // beats follow the song while it plays (same mp3 as Play song: 93.75 bpm), else a steady groove
+    const R = RIG(), b = audio && !audio.paused ? (audio.currentTime - .56) / .64 : T / .64;
     people.slice().sort((a, c) => a.y - c.y).forEach(p => {
       const P = poseFor(p, b);
       if (p.lastMode !== p.mode) { p.from = p.pose; p.lastMode = p.mode; p.blend = 0; }
@@ -415,7 +415,8 @@ window.BirthdayQuiz = (function () {
     ui.cQ.textContent = tn.q;
     ui.cMem.textContent = MEMORY;
     root.classList.add('is-card');
-    gsap.fromTo(ui.card, { autoAlpha: 0, scale: .85, y: 20 }, { autoAlpha: 1, scale: 1, y: 0, duration: .55, ease: 'back.out(1.7)' });
+    // GSAP takes over the CSS centring, so it keeps the -50%/-50% itself
+    gsap.fromTo(ui.card, { autoAlpha: 0, scale: .85, y: 20, xPercent: -50, yPercent: -50 }, { autoAlpha: 1, scale: 1, y: 0, xPercent: -50, yPercent: -50, duration: .55, ease: 'back.out(1.7)' });
     gsap.fromTo(ui.shade, { autoAlpha: 0 }, { autoAlpha: 1, duration: .4 });
     setTimeout(() => ui.cDone.focus({ preventScroll: true }), 400);
   }
