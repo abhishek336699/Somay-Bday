@@ -508,6 +508,7 @@ window.BirthdayJourney = (function () {
     const run = S.play(ui.scene, api);
     sceneLoops = run.loops || [];
     live.add(run.tl);
+    showPics(key, run.tl.duration());
     await new Promise(res => run.tl.eventCallback('onComplete', () => { live.delete(run.tl); res(); }));
     Aud().cheer(react.end || ['👏', 'yay!', 'wow!']);
     cardMode(false);
@@ -520,6 +521,78 @@ window.BirthdayJourney = (function () {
     await tw(ui.card, { autoAlpha: 0, duration: .5, ease: 'power2.in' });
     killScene();
     ui.scene.innerHTML = '';
+  }
+
+  /* ─────────── photo popups ───────────
+     Real photos (assets/journey/) pop up as polaroids while each stage's scene plays:
+     beside the story card on wide screens (alternating sides), over it on phones.
+     The finale fans the last few out above the closing card. */
+  const PICS = {
+    birth: [['kid-1', 'tiny Somya ♥']],
+    childhood: [['kid-2', 'little cutie'], ['kid-3', 'out & about'], ['kid-4', 'family time ♥'], ['kid-5', 'birthday cake! 🎂'], ['kid-6', 'that smile!']],
+    school: [['school-1', 'award day 🏆'], ['school-2', 'Diwali rangoli 🪔'], ['school-3', 'fun times ♥']],
+    college: [['college-1', 'college days 🌸']],
+    masters: [['masters-1', 'UMass grad 🎓'], ['masters-2', "Master's done! 🎓"]],
+    seattle: [['seattle-1', 'hello, AWS ☁️']],
+    finale: [['seattle-2', 'Seattle lights ✨'], ['bday-1', 'birthday girl 🎂'], ['bday-2', 'cheers! 🥂']],
+  };
+  let picSide = 0;
+  function preloadPics() {
+    Object.values(PICS).flat().forEach(([src]) => { const i = new Image(); i.src = `assets/journey/${src}.jpg`; });
+  }
+  function polaroid(src, cap, cls = '') {
+    const el = document.createElement('figure');
+    el.className = `j-pic ${cls}`;
+    el.innerHTML = `<img src="assets/journey/${src}.jpg" alt=""><figcaption>${cap}</figcaption>`;
+    return el;
+  }
+  function clearPics() {
+    gsap.killTweensOf(ui.photos.querySelectorAll('.j-pic'));
+    ui.photos.innerHTML = '';
+  }
+  /* spread a stage's photos evenly over its scene (dur seconds) */
+  async function showPics(key, dur) {
+    const list = PICS[key] || [];
+    if (!list.length) return;
+    const tk = token, lead = .7;
+    const each = Math.max(2.4, (dur - lead - .3) / list.length);
+    await wait(lead);
+    for (const [src, cap] of list) {
+      if (tk !== token) return;
+      const left = picSide++ % 2 === 1;
+      // the slot holds the position; the polaroid inside it does the animating
+      const slot = document.createElement('div');
+      slot.className = `j-pic-slot ${left ? 'is-left' : 'is-right'}`;
+      const el = polaroid(src, cap);
+      slot.appendChild(el);
+      ui.photos.appendChild(slot);
+      const rot = (left ? -1 : 1) * (4 + Math.random() * 4);
+      gsap.fromTo(el, { autoAlpha: 0, scale: .35, rotation: rot * 3, y: 50 },
+        { autoAlpha: 1, scale: 1, rotation: rot, y: 0, duration: .75, ease: 'back.out(1.5)' });
+      // on a phone the photo sits over the scene, so keep it brief and let the scene breathe
+      const hold = innerWidth < 760 ? Math.min(each - .45, 4) : each - .45;
+      await wait(hold);
+      if (tk !== token) return;
+      gsap.to(el, { autoAlpha: 0, x: left ? -70 : 70, y: 20, rotation: rot * 2.2, scale: .8, duration: .45, ease: 'power2.in', onComplete: () => slot.remove() });
+      if (each - .45 > hold) await wait(each - .45 - hold);
+    }
+  }
+  /* finale: the last photos fan out above the closing card and stay */
+  function fanPics() {
+    const list = PICS.finale;
+    const fan = document.createElement('div');
+    fan.className = 'j-pic-fan';
+    const room = ui.end.offsetTop;
+    fan.style.bottom = `calc(100% - ${room - 12}px)`;
+    fan.style.setProperty('--fan-h', `${Math.max(90, Math.min(300, room - 96))}px`);
+    ui.photos.appendChild(fan);
+    list.forEach(([src, cap], i) => {
+      const el = polaroid(src, cap);
+      fan.appendChild(el);
+      const rot = (i - (list.length - 1) / 2) * 9;
+      gsap.fromTo(el, { autoAlpha: 0, scale: .3, rotation: rot * 3, y: 80 },
+        { autoAlpha: 1, scale: 1, rotation: rot, y: i === 1 ? -14 : 0, duration: .8, delay: .9 + i * .28, ease: 'back.out(1.5)' });
+    });
   }
 
   /* ─────────── promise helpers (all cancellable by "skip") ─────────── */
@@ -817,6 +890,7 @@ window.BirthdayJourney = (function () {
     stamp(null); weather(null); setFx(null);
     Music().setMood(null);
     hideCard();
+    clearPics();
     hl('wa', 0, .8);
     ['patna', 'vellore', 'bengaluru', 'amherst', 'seattle'].forEach(k => show(M[k], 1, .5));
     arcs.forEach(a => { a.prog = 1; a.plane = 0; });
@@ -830,6 +904,7 @@ window.BirthdayJourney = (function () {
     gsap.fromTo(ui.end, { autoAlpha: 0, y: 30, scale: .92 }, { autoAlpha: 1, y: 0, scale: 1, duration: .9, ease: 'back.out(1.6)' });
     gsap.fromTo(ui.end.querySelectorAll('.j-end-stop'), { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, stagger: .18, delay: .4, duration: .5, ease: 'back.out(2)' });
     Music().shimmer && Music().shimmer();
+    fanPics();
     Aud().cheer(['Happy birthday! 🎂', '🎉', 'love you Somya!', '♥', 'yay!']);
     vo('finale', .6);
   }
@@ -856,6 +931,7 @@ window.BirthdayJourney = (function () {
       tlDot: root.querySelector('.j-tl-dot'),
       tlYear: root.querySelector('.j-tl-year'),
       end: root.querySelector('.j-end'),
+      photos: root.querySelector('.j-photos'),
     };
     ui.fxg = ui.fx.getContext('2d');
     // timeline ticks
@@ -932,6 +1008,7 @@ window.BirthdayJourney = (function () {
     killAll();
     gsap.killTweensOf([cam, view, yearState, fx, ui.caption, ui.card, ui.weather, ui.stamp, ui.end, ui.timeline]);
     killScene();
+    clearPics();
     ui.scene.innerHTML = '';
     cardShown = false;
     cardMode(false);
@@ -950,6 +1027,7 @@ window.BirthdayJourney = (function () {
     reset();
     voStop();
     voUnlock();
+    preloadPics();
     const tk = ++token;
     const flash = $('.flash');
     gsap.timeline()
