@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>Happy Birthday, Somya Bhati ✦</title>
+  <meta name="theme-color" content="#1a0c2e" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Pacifico&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- 3D stage: stars, bokeh, portrait, floating stickers, confetti -->
+  <canvas id="scene" aria-hidden="true"></canvas>
+
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- Title sticker -->
+  <header class="title">
+    <div class="pill"><span class="pill-star">✦</span> welcome to the birthday of <span class="pill-star">✦</span></div>
+    <h1 class="name">
+      <span class="sticker-text word-1" data-text="Somya"><span class="fill">Somya</span></span>
+      <span class="sticker-text word-2" data-text="Bhati"><span class="fill">Bhati</span></span>
+    </h1>
+    <div class="date-tag">
+      <span class="date-flower" aria-hidden="true">✿</span>
+      <time datetime="2026-12-12">12<sup>th</sup> December 2026</time>
+      <span class="date-flower" aria-hidden="true">✿</span>
+    </div>
+  </header>
+
+  <!-- Sound toggle -->
+  <button class="sound" type="button" aria-label="Play music" aria-pressed="false">
+    <svg class="ico-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-2v12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="2.6" fill="currentColor"/><circle cx="17.5" cy="16" r="2.6" fill="currentColor"/></svg>
+    <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+  </button>
+  <p class="sound-hint">tap anywhere for music ♪</p>
+
+  <!-- Open button -->
+  <div class="open-wrap">
+    <button class="open-btn" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="10" width="17" height="10.5" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="2.5" y="6.5" width="19" height="4" rx="1.4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6.5v14" stroke="currentColor" stroke-width="2"/><path d="M12 6.5C10 3 6.5 3.2 7 5.4c.4 1.6 3.4 1.1 5 1.1zM12 6.5c2-3.5 5.5-3.3 5-1.1-.4 1.6-3.4 1.1-5 1.1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      <span>open</span>
+    </button>
+  </div>
+
+  <!-- Birthday room UI (shown after "open") -->
+  <div class="room-ui" aria-hidden="true">
+    <button class="room-home" type="button" aria-label="Back to home">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>home</span>
+    </button>
+
+    <nav class="party-menu" aria-label="Party plan">
+      <p class="menu-kicker">✦ Somya's party plan ✦</p>
+      <ol class="menu-list">
+        <li><button class="menu-item" type="button"><span class="mi-num">1</span><span class="mi-txt"><b>Gather</b><small>Invite people to my birthday</small></span><span class="mi-state" aria-hidden="true"></span></button></li>
+        <li><button class="menu-item" type="button"><span class="mi-num">2</span><span class="mi-txt"><b>My journey</b><small>A walk down memory lane</small></span><span class="mi-state" aria-hidden="true"></span></button></li>
+        <li><button class="menu-item" type="button"><span class="mi-num">3</span><span class="mi-txt"><b>Play song</b><small>Our birthday tune</small></span><span class="mi-state" aria-hidden="true"></span></button></li>
+        <li><button class="menu-item" type="button"><span class="mi-num">4</span><span class="mi-txt"><b>Cut the cake</b><small>Make a wish, Somya</small></span><span class="mi-state" aria-hidden="true"></span></button></li>
+        <li><button class="menu-item" type="button"><span class="mi-num">5</span><span class="mi-txt"><b>Let's play the quiz</b><small>How well do you know Somya?</small></span><span class="mi-state" aria-hidden="true"></span></button></li>
+      </ol>
+    </nav>
+
+    <div class="toast" role="status" aria-live="polite"></div>
+  </div>
+
+
+  <!-- "My journey" overlay (globe is drawn on the main canvas) -->
+  <div class="journey-ui" aria-hidden="true">
+    <canvas class="j-fx"></canvas>
+    <svg class="j-arcs" width="100%" height="100%"></svg>
+    <div class="j-marks"></div>
+    <div class="j-plane" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M37 20c0-1.3-1.1-2.2-2.4-2.2H25L15.6 3.5h-3.8l4.6 14.3H8.6L5.4 13.6H2.5l2.1 6.4-2.1 6.4h2.9l3.2-4.2h7.8l-4.6 14.3h3.8L25 22.2h9.6c1.3 0 2.4-.9 2.4-2.2z" fill="#fff"/></svg></div>
+    <div class="j-caption" role="status" aria-live="polite">
+      <p class="j-kicker"></p>
+      <h2 class="j-title"></h2>
+      <p class="j-sub"></p>
+    </div>
+    <div class="j-badges">
+      <div class="j-stamp"><span class="j-stamp-txt"></span></div>
+      <div class="j-weather"></div>
+    </div>
+    <figure class="j-card">
+      <div class="j-scene"></div>
+      <figcaption><b class="j-card-title"></b><span class="j-chips"></span></figcaption>
+    </figure>
+    <div class="j-timeline" aria-hidden="true">
+      <div class="j-tl-track"><div class="j-tl-fill"></div><div class="j-tl-ticks"></div><div class="j-tl-dot"><span class="j-tl-year"></span></div></div>
+    </div>
+    <button class="j-skip" type="button">skip <span aria-hidden="true">›</span></button>
+    <div class="j-end">
+      <p class="j-end-kicker">✦ and the story continues ✦</p>
+      <h2 class="j-end-title">From Patna to Seattle</h2>
+      <ol class="j-end-stops">
+        <li class="j-end-stop">Patna</li><li class="j-end-stop">Vellore</li><li class="j-end-stop">Bengaluru</li><li class="j-end-stop">Amherst</li><li class="j-end-stop">Seattle</li>
+      </ol>
+      <p class="j-end-sub">2 countries · 5 cities · 1 amazing Somya. Happy birthday! ♥</p>
+      <button class="j-back" type="button">back to the party 🎉</button>
+    </div>
+  </div>
+
+  <div class="flash" aria-hidden="true"></div>
+
+  <div class="sparkles" aria-hidden="true"></div>
+  <div class="loader" aria-hidden="true"><span>✦</span></div>
+
+  <!-- Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="assets/portraits.js"></script>
+  <script src="assets/people.js"></script>
+  <script src="js/stickers.js"></script>
+  <script src="js/music.js"></script>
+  <script src="assets/geo.js"></script>
+  <script src="assets/vo/vo.js"></script>
+  <script src="js/journey-scenes.js"></script>
+  <script src="js/audience.js"></script>
+  <script src="js/lyrics.js"></script>
+  <script src="js/songctl.js"></script>
+  <script src="js/dance.js"></script>
+  <script src="js/cake.js"></script>
+  <script src="js/quiz.js"></script>
+
+  <!-- Three.js as an ES module, then hand off to the classic main script
+       (this keeps the page working when index.html is opened straight from disk) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+    window.THREE = THREE;
+    window.THREE_ADDONS = { RoomEnvironment };
+    const load = src => new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = src; s.onload = res; s.onerror = rej;
+      document.body.appendChild(s);
+    });
+    await load('js/journey.js');
+    await load('js/room.js');
+    await load('js/main.js');
+  </script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+/* Hindi voice-over for "My journey" (ElevenLabs, Adwani Pradeep): clip lengths in seconds. */
+window.VO = {"intro": 9.4, "india": 4.83, "bihar": 4.21, "patna": 8.36, "birth": 7.08, "kid_play": 4.83, "kid_diwali": 4.91, "kid_holi": 4.28, "kid_rakhi": 4.91, "school": 8.2, "to_college": 3.0, "vellore": 6.19, "college_code": 3.97, "college_ngo": 7.39, "college_done": 4.13, "to_job": 4.52, "bengaluru": 7.63, "to_usa": 4.05, "usa": 3.4, "mass": 4.6, "amherst": 11.65, "to_seattle": 2.59, "seattle": 8.12, "finale": 11.08};
