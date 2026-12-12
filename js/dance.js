@@ -141,8 +141,30 @@ window.BirthdayDance = (function () {
     const flick = .85 + .15 * Math.sin(t * 31) * Math.sin(t * 7);
     g.shadowColor = '#ff4fa3'; g.shadowBlur = 24 * flick;
     g.fillStyle = `rgba(255,240,250,${flick})`;
-    g.fillText('Somya ka Jashn', W / 2, y0 + h * .42);
+    g.fillText('Somya ka Jashn', W / 2, y0 + h * .36);
     g.shadowBlur = 0;
+    g.restore();
+  }
+
+  /* "DJ ♪ SOMYA" glows on the LED wall, between the title and the decks, where the
+     dancers on the back riser can't cover it */
+  function drawDjSign(t, beat, en) {
+    const w = Math.min(W * .62, 900), h = (L.floorY - L.trussY) * .62, y0 = L.trussY + 40;
+    const titleF = Math.min(h * .26, w * .11);
+    const top = y0 + h * .36 + titleF * .62;
+    const deckR = Math.min(L.boothH * .32, L.boothW * .12);
+    const bottom = L.floorY - L.boothH - deckR * .95 - 14;
+    const fs = Math.max(12, Math.min((bottom - top) * .62, w * .075));
+    const cy = (top + bottom) / 2;
+    const pulse = Math.max(0, Math.cos((beat % 1) * TAU)) ** 3;
+    g.save();
+    g.font = `700 ${Math.round(fs)}px Fredoka, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const tw = g.measureText('DJ ♪ SOMYA').width, pw = tw + fs * 1.1, ph = fs * 1.45;
+    g.fillStyle = 'rgba(8,4,16,.72)'; rr(W / 2 - pw / 2, cy - ph / 2, pw, ph, ph * .3); g.fill();
+    g.strokeStyle = hsl(beat * 25 + 300, 100, 60 + 20 * pulse); g.lineWidth = 2.5;
+    rr(W / 2 - pw / 2, cy - ph / 2, pw, ph, ph * .3); g.stroke();
+    g.shadowColor = '#5ff0ff'; g.shadowBlur = 12 + 14 * pulse; g.fillStyle = '#d9fbff';
+    g.fillText('DJ ♪ SOMYA', W / 2, cy + fs * .04);
     g.restore();
   }
 
@@ -258,11 +280,14 @@ window.BirthdayDance = (function () {
     const pulse = Math.max(0, Math.cos((beat % 1) * TAU)) ** 3;
     g.strokeStyle = hsl(beat * 25 + 300, 100, 60 + 20 * pulse); g.lineWidth = 3;
     rr(x + 6, y + 6, w - 12, h - 12, 6); g.stroke();
-    g.save();
-    g.font = `700 ${Math.round(h * .42)}px Fredoka, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.shadowColor = '#5ff0ff'; g.shadowBlur = 14 + 16 * pulse; g.fillStyle = '#d9fbff';
-    g.fillText('DJ ♪ SOMYA', W / 2, y + h * .54);
-    g.restore();
+    // the booth front is an equaliser now (the DJ sign moved up onto the LED wall)
+    const bars = 18, bw = (w - 28) / bars;
+    for (let i = 0; i < bars; i++) {
+      const lv = clamp(.25 + .75 * en * (.55 + .45 * Math.sin(i * 1.7 + beat * TAU * .5)) * (.6 + .4 * pulse), .08, 1);
+      const bh = (h - 24) * lv;
+      g.fillStyle = hsl(190 + i * 8 + beat * 10, 100, 55, .85);
+      g.fillRect(x + 14 + i * bw + 2, y + h - 12 - bh, bw - 4, bh);
+    }
   }
 
   /* subwoofer stacks, cones pumping on the kick */
@@ -505,10 +530,70 @@ window.BirthdayDance = (function () {
       for (const key in base) o[key] = lerp(base[key], hit[key], k);
       return o;
     },
+
+    /* ── the second song ("Queen of Tribe", English): six western party moves, family-friendly ── */
+    // Step-touch & clap: step side to side, a clap at the chest on every other beat
+    stepClap(b, a) {
+      const s = Math.sin(b * Math.PI), step = Math.floor(b) % 2, k = step ? pulse(b % 1, 5) : 0;
+      return { bx: s * .05 * a, by: -Math.abs(Math.cos(b * Math.PI)) * .018, tilt: s * .04, head: s * .1,
+        sL: lerp(78, 30, k), eL: lerp(-2, -100, k), sR: lerp(78, 30, k), eR: lerp(-2, -100, k),
+        lL: 6 + (step ? 10 : 2), lR: 6 + (step ? 2 : 10), kL: step ? 2 : 12, kR: step ? 12 : 2 };
+    },
+    // Raise the roof: palms push up to the ceiling on every beat, knees bouncing
+    raiseRoof(b, a) {
+      const p = pulse(b % 1, 3), sw = Math.sin(b * Math.PI);
+      return { bx: sw * .02, by: .015 - p * .03 * a, tilt: sw * .04, head: -.04 * p + sw * .06,
+        sL: lerp(96, 134, p), eL: lerp(72, 34, p), sR: lerp(96, 134, p), eR: lerp(72, 34, p),
+        lL: 12, lR: 12, kL: 6 + 14 * (1 - p), kR: 6 + 14 * (1 - p) };
+    },
+    // The twist: knees bent, hips twisting every half beat, sinking low over four beats and coming back up
+    twist(b, a) {
+      const tw = Math.sin(b * TAU), depth = .5 - .5 * Math.cos(b * Math.PI / 4);
+      return { bx: tw * .035 * a, by: .045 * depth, tilt: -tw * .07, head: tw * .1,
+        sL: 52 + 20 * tw, eL: 64, sR: 52 - 20 * tw, eR: 64,
+        lL: 12 + tw * 4, lR: 12 - tw * 4, kL: 14 + 26 * depth, kR: 14 + 26 * depth, flare: tw * .6 };
+    },
+    // Disco point: one hand on the hip, the other points up high, then down across the body; hands swap after four beats
+    discoPoint(b, a) {
+      const side = Math.floor(b / 4) % 2 ? 1 : -1, ph = b % 2;
+      const up = ph < 1 ? ease(clamp(ph / .2, 0, 1)) : 1 - ease(clamp((ph - 1) / .2, 0, 1));
+      const pt = { s: lerp(24, 150, up), e: lerp(-58, -6, up) }, hip = { s: 42, e: -118 };
+      const Lh = side < 0 ? pt : hip, Rh = side < 0 ? hip : pt;
+      return { bx: side * (.5 - up) * .04 * a, by: -up * .012, tilt: side * (up - .5) * .1, head: side * (up - .5) * .22,
+        sL: Lh.s, eL: Lh.e, sR: Rh.s, eR: Rh.e,
+        lL: 8 + (side > 0 ? 6 * up : 0), lR: 8 + (side < 0 ? 6 * up : 0), kL: side < 0 ? 10 * up : 3, kR: side > 0 ? 10 * up : 3 };
+    },
+    // Arm wave: arms out wide, a wave rippling from the left hand, through the shoulders, to the right hand
+    armWave(b, a) {
+      const w = o => Math.sin(b * Math.PI - o);
+      return { bx: w(.9) * .02, by: -Math.abs(w(.9)) * .012, tilt: w(.9) * .06, head: w(.9) * .12,
+        sL: 92 + w(.4) * 14, eL: w(0) * 38, sR: 92 + w(1.4) * 14, eR: w(1.8) * 38,
+        lL: 10, lR: 10, kL: 6 + 6 * Math.abs(w(.9)), kR: 6 + 6 * Math.abs(w(.9)) };
+    },
+    // Grapevine: side, cross, side, tap-and-clap overhead: four beats to the right, four back to the left, arms swinging along
+    grapevine(b, a) {
+      const q = b % 8, dir = q < 4 ? 1 : -1, n = Math.floor(q % 4), f = q % 1;
+      const travel = dir > 0 ? lerp(-.06, .06, Math.min(1, q / 3)) : lerp(.06, -.06, Math.min(1, (q - 4) / 3));
+      const tap = n === 3, k = tap ? pulse(f, 4) : 0, sw = Math.sin(q * Math.PI) * 26;
+      const wide = n !== 1;
+      // arms swing low and wide while stepping, sweep up for a clap above the head on the tap
+      const lead = { s: 70 + sw * .5, e: -6 }, trail = { s: 34 - sw * .3, e: -30 };
+      const mid = { s: 52, e: -18 };
+      const Ls = n === 3 ? mid : dir > 0 ? trail : lead, Rs = n === 3 ? mid : dir > 0 ? lead : trail;
+      // arms rise at the end of the third step, are up for the tap, come down as the next step starts
+      const up = n === 2 ? ease(clamp((f - .55) / .45, 0, 1)) : n === 3 ? 1 - ease(clamp((f - .55) / .45, 0, 1)) : 0;
+      return { bx: travel * a, by: -Math.abs(Math.sin(b * Math.PI)) * .015, tilt: dir * .04, head: dir * .1,
+        sL: lerp(Ls.s, 152 + 8 * k, up), eL: lerp(Ls.e, 12 + 18 * k, up), sR: lerp(Rs.s, 152 + 8 * k, up), eR: lerp(Rs.e, 12 + 18 * k, up),
+        lL: wide ? 12 : -2, lR: wide ? 12 : -2, kL: tap && dir < 0 ? 0 : 6, kR: tap && dir > 0 ? 0 : 6,
+        liftL: tap && dir > 0 ? .35 * Math.sin(f * Math.PI) : 0, liftR: tap && dir < 0 ? .35 * Math.sin(f * Math.PI) : 0 };
+    },
   };
   // the routine: everyone does the same move at the same time, eight beats (two bars) each, in this order
   const CHOREO = ['shrug', 'lightbulb', 'taali', 'thumkaBeat', 'chakkar', 'bollyPoint'];
-  const choreoAt = b => CHOREO[((Math.floor(b / 8) % CHOREO.length) + CHOREO.length) % CHOREO.length];
+  // the second song gets its own routine
+  const CHOREO2 = ['stepClap', 'raiseRoof', 'twist', 'discoPoint', 'armWave', 'grapevine'];
+  const routineAt = (list, b) => list[((Math.floor(b / 8) % list.length) + list.length) % list.length];
+  const choreoAt = b => routineAt(CHOREO, b);
   const SETS = {
     m: ['bhangra', 'clapUp', 'waist', 'bulb'],
     f: ['thumka', 'garba', 'twirl', 'lotus', 'clapUp'],
@@ -522,7 +607,7 @@ window.BirthdayDance = (function () {
   function full(p) { return Object.assign(poseZero(), p); }
 
   // no randomness: the whole floor follows the routine together, in time with the song
-  function choose(d, b) { return choreoAt(b); }
+  function choose(d, b) { return routineAt(tr === 1 ? CHOREO2 : CHOREO, b); }
 
   /* ─────────── the saree, draped the Nivi way ───────────
      front pleats tucked at the navel, a straight wrap to the ankles with a broad border,
@@ -1022,6 +1107,7 @@ window.BirthdayDance = (function () {
     drawFloor(t, b, en);
     drawBooth(t, b, en);
     drawBoothSubs(t, b, en);
+    drawDjSign(t, b, en);
     drawLasers(t, b, en);
     drawSpeaker(L.spkW * .62, L.frontY - F * .1, t, b, en);
     drawSpeaker(W - L.spkW * .62, L.frontY - F * .1, t, b, en);
